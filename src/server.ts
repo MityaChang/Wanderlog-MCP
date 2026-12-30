@@ -1,18 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { readConfig } from "./config.js";
-import {
-  createDefaultDraftItineraryStore,
-  type DraftItineraryStore,
-} from "./drafts/store.js";
 import { WANDERLOG_SERVER_INSTRUCTIONS } from "./instructions.js";
 import { registerTripTools, type TripClient } from "./tools/trips.js";
 import { WanderlogClient } from "./wanderlog/client.js";
 
-export function createServer(
-  client?: TripClient,
-  draftStore: DraftItineraryStore = createDefaultDraftItineraryStore(),
-): McpServer {
+export function createServer(client?: TripClient): McpServer {
   const server = new McpServer(
     {
       name: "wanderlog-itinerary-mcp",
@@ -26,7 +19,6 @@ export function createServer(
   registerTripTools(
     server,
     client ?? new WanderlogClient(readConfig(process.env)),
-    draftStore,
   );
 
   return server;

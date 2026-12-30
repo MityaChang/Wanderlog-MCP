@@ -118,7 +118,7 @@ describe("live checklist tools", () => {
     ]);
   });
 
-  it("routes wanderlog_add_checklist through client.addChecklist without creating a draft", async () => {
+  it("routes wanderlog_add_checklist through client.addChecklist", async () => {
     let addedChecklist: unknown = null;
     const { handlers } = registerTools({
       addChecklist: async (input) => {

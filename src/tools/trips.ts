@@ -2,7 +2,6 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import type { DraftItem, DraftItineraryStore } from "../drafts/store.js";
 import type { WanderlogClient } from "../wanderlog/client.js";
 import type {
   CreatedTrip,
@@ -331,55 +330,9 @@ const deleteSectionSchema = {
     ),
 };
 
-const listDraftsSchema = {
-  tripId: z.string().min(1).describe("Wanderlog trip key."),
-};
-
-const updateDraftSchema = {
-  tripId: z.string().min(1).describe("Wanderlog trip key."),
-  draftId: z.string().min(1).describe("Draft ID to update."),
-  place: z.string().min(1).optional(),
-  day: z.string().min(1).optional(),
-  note: z.string().min(1).optional(),
-  startTime: z
-    .string()
-    .regex(/^\d{2}:\d{2}$/)
-    .optional(),
-  endTime: z
-    .string()
-    .regex(/^\d{2}:\d{2}$/)
-    .optional(),
-  text: z.string().min(1).optional(),
-  hotel: z.string().min(1).optional(),
-  checkIn: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
-  checkOut: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional(),
-  title: z.string().min(1).optional(),
-  items: z.array(z.string().min(1)).optional(),
-  amount: z.number().positive().optional(),
-  currency: z.string().length(3).optional(),
-  paidBy: z.string().min(1).optional(),
-  splitWith: z.array(z.string().min(1)).optional(),
-};
-
-const deleteDraftSchema = {
-  tripId: z.string().min(1).describe("Wanderlog trip key."),
-  draftId: z.string().min(1).describe("Draft ID to delete."),
-};
-
-const exportDraftsSchema = {
-  tripId: z.string().min(1).describe("Wanderlog trip key."),
-};
-
 export function registerTripTools(
   server: McpServer,
   client: TripClient,
-  draftStore: DraftItineraryStore,
 ): void {
   server.registerTool(
     "wanderlog_list_trips",
@@ -799,77 +752,7 @@ export function registerTripTools(
     async (input) =>
       formatTripMutationResult(await client.deleteSection(input)),
   );
-
-  server.registerTool(
-    "wanderlog_list_drafts",
-    {
-      title: "List Wanderlog drafts",
-      description: "List all local drafts for a trip.",
-      inputSchema: listDraftsSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
-    },
-    async ({ tripId }) =>
-      formatDraftListResult(tripId, await draftStore.list(tripId)),
-  );
-
-  server.registerTool(
-    "wanderlog_update_draft",
-    {
-      title: "Update Wanderlog draft",
-      description: "Update a local draft by draft ID.",
-      inputSchema: updateDraftSchema,
-      annotations: localDraftAnnotations,
-    },
-    async ({ tripId, draftId, ...patch }) =>
-      formatDraftUpdatedResult(await draftStore.update(tripId, draftId, patch)),
-  );
-
-  server.registerTool(
-    "wanderlog_delete_draft",
-    {
-      title: "Delete Wanderlog draft",
-      description: "Delete a local draft by draft ID.",
-      inputSchema: deleteDraftSchema,
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: true,
-        idempotentHint: false,
-        openWorldHint: false,
-      },
-    },
-    async ({ tripId, draftId }) =>
-      formatDraftDeletedResult(await draftStore.delete(tripId, draftId)),
-  );
-
-  server.registerTool(
-    "wanderlog_export_drafts",
-    {
-      title: "Export Wanderlog drafts",
-      description: "Export all local drafts for a trip as a readable summary.",
-      inputSchema: exportDraftsSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
-    },
-    async ({ tripId }) =>
-      formatDraftExportResult(tripId, await draftStore.exportTrip(tripId)),
-  );
 }
-
-const localDraftAnnotations = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false,
-};
 
 export function formatCreatedTripResult(trip: CreatedTrip): CallToolResult {
   return {
@@ -1117,79 +1000,6 @@ export function formatTripForwardingEmailResult(
       tripId: trip.id,
       forwardingEmail: trip.forwardingEmail,
     },
-  };
-}
-
-export function formatDraftCreatedResult(draft: DraftItem): CallToolResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text:
-          `Saved local Wanderlog draft ${draft.draftId} for trip ${draft.tripId}.\n` +
-          "This is a local draft; it has not been written to Wanderlog yet.",
-      },
-    ],
-    structuredContent: { draft },
-  };
-}
-
-export function formatDraftListResult(
-  tripId: string,
-  drafts: DraftItem[],
-): CallToolResult {
-  if (drafts.length === 0) {
-    return {
-      content: [
-        { type: "text", text: `No local drafts found for trip ${tripId}.` },
-      ],
-      structuredContent: { drafts },
-    };
-  }
-
-  const lines = drafts.map((d) => `- ${d.draftId} [${d.kind}]`);
-  return {
-    content: [
-      {
-        type: "text",
-        text: `Found ${drafts.length} local draft(s) for trip ${tripId}:\n${lines.join("\n")}`,
-      },
-    ],
-    structuredContent: { drafts },
-  };
-}
-
-export function formatDraftUpdatedResult(draft: DraftItem): CallToolResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: `Updated local draft ${draft.draftId} for trip ${draft.tripId}.`,
-      },
-    ],
-    structuredContent: { draft },
-  };
-}
-
-export function formatDraftDeletedResult(draft: DraftItem): CallToolResult {
-  return {
-    content: [
-      {
-        type: "text",
-        text: `Deleted local draft ${draft.draftId} for trip ${draft.tripId}.`,
-      },
-    ],
-    structuredContent: { draft },
-  };
-}
-
-export function formatDraftExportResult(
-  tripId: string,
-  exportText: string,
-): CallToolResult {
-  return {
-    content: [{ type: "text", text: exportText }],
-    structuredContent: { tripId, export: exportText },
   };
 }
 

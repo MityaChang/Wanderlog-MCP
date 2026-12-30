@@ -144,7 +144,7 @@ describe("live place annotation tools", () => {
     ).rejects.toThrow("Multiple places matching");
   });
 
-  it("registers live note and place annotation tools without changing remaining local draft wording", async () => {
+  it("registers live note and place annotation tools", async () => {
     const { client } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: { sections: [] },
