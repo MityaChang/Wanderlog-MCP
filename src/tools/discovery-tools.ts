@@ -11,7 +11,8 @@ export const discoveryTools = [
   defineTool({
     name: "wanderlog_search_places",
     title: "Search Wanderlog places",
-    description: "Find real-world places near a latitude and longitude.",
+    description:
+      "Find real-world places near a latitude and longitude. Returns place names and place IDs; add one to a trip with wanderlog_add_place.",
     input: {
       query: z
         .string()
@@ -61,7 +62,14 @@ export const discoveryTools = [
         .describe("Optional guide itinerary day number."),
     },
     annotations: readHints(),
-    run: async (client, { guideKey, day }) =>
-      formatTripDetailResult(await client.getGuide(guideKey, { day })),
+    run: async (client, { guideKey, day }) => {
+      const guide = await client.getGuide(guideKey, { day });
+      if (!guide) {
+        throw new Error(
+          `Wanderlog guide "${guideKey}" not found. Use wanderlog_search_guides to find a guide key.`,
+        );
+      }
+      return formatTripDetailResult(guide, "wanderlog_get_guide");
+    },
   }),
 ];

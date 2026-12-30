@@ -353,7 +353,9 @@ export class WanderlogClient {
     const resolved = resolvePlaceRef(snapshot, input.place);
 
     if (resolved.kind === "none") {
-      throw new Error(`No place matching "${input.place}" found.`);
+      throw new Error(
+        `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
+      );
     }
     if (resolved.kind === "ambiguous") {
       const names = resolved.candidates.map((c) => c.name).join(", ");
@@ -580,7 +582,9 @@ export class WanderlogClient {
     const resolved = resolvePlaceRef(snapshot, input.place);
 
     if (resolved.kind === "none") {
-      throw new Error(`No place matching "${input.place}" found.`);
+      throw new Error(
+        `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
+      );
     }
     if (resolved.kind === "ambiguous") {
       const names = resolved.candidates.map((c) => c.name).join(", ");
@@ -727,13 +731,21 @@ export class WanderlogClient {
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Wanderlog request failed with status ${response.status}.`,
-      );
+      throw new Error(describeHttpFailure(response.status));
     }
 
     return readJsonResponse(response);
   }
+}
+
+function describeHttpFailure(status: number): string {
+  if (status === 401 || status === 403) {
+    return `Wanderlog rejected the session (status ${status}). Copy a fresh connect.sid cookie into WANDERLOG_COOKIE and restart the server.`;
+  }
+  if (status === 404) {
+    return `Wanderlog could not find that trip or guide (status ${status}). Check the key with wanderlog_list_trips or wanderlog_search_guides.`;
+  }
+  return `Wanderlog request failed with status ${status}.`;
 }
 
 async function readJsonResponse(response: Response): Promise<unknown> {
@@ -972,6 +984,7 @@ function findNoteTextMatch(
     blockIndex: number;
     block: unknown;
     offset: number;
+    text: string;
   }> = [];
   const lowerQuery = query.toLowerCase();
 
@@ -982,17 +995,29 @@ function findNoteTextMatch(
     const text = extractDeltaText(block.text);
     const offset = text.toLowerCase().indexOf(lowerQuery);
     if (offset >= 0) {
-      matches.push({ sectionIndex, blockIndex, block, offset });
+      matches.push({ sectionIndex, blockIndex, block, offset, text });
     }
   });
 
   if (matches.length === 0) {
-    throw new Error(`No note matching "${query}" found.`);
+    throw new Error(
+      `No note matching "${query}" found. Use wanderlog_get_trip to see the notes in this trip.`,
+    );
   }
   if (matches.length > 1) {
-    throw new Error(`Multiple notes matching "${query}" found.`);
+    const candidates = matches
+      .map((match) => `"${summarizeText(match.text)}"`)
+      .join(", ");
+    throw new Error(
+      `Multiple notes match "${query}": ${candidates}. Use more of the note's text.`,
+    );
   }
   return matches[0]!;
+}
+
+function summarizeText(text: string): string {
+  const firstLine = text.trim().split("\n")[0] ?? "";
+  return firstLine.length > 40 ? `${firstLine.slice(0, 40)}…` : firstLine;
 }
 
 function createNoteBlock(text: string): Record<string, unknown> {
@@ -1056,11 +1081,22 @@ function findSingleExpenseMatch(
 ): { index: number; expense: Record<string, unknown> } {
   const matches = findExpenseMatches(snapshot, filters);
   if (matches.length === 0) {
-    throw new Error(`No expense matching "${filters.description}" found.`);
+    throw new Error(
+      `No expense matching "${filters.description}" found. Use wanderlog_list_expenses to see this trip's expenses.`,
+    );
   }
   if (matches.length > 1) {
+    const candidates = matches
+      .map(({ expense }) => {
+        const details = [
+          typeof expense.date === "string" ? expense.date : null,
+          `${getExpenseAmount(expense) ?? "?"} ${getExpenseCurrency(expense) ?? ""}`.trim(),
+        ].filter(Boolean);
+        return `${getExpenseDescription(expense)} (${details.join(", ")})`;
+      })
+      .join(", ");
     throw new Error(
-      `Multiple expenses matching "${filters.description}" found.`,
+      `Multiple expenses match "${filters.description}": ${candidates}. Add date, amount or currency to pick one.`,
     );
   }
   return matches[0]!;
@@ -1436,10 +1472,15 @@ function findDaySection(
   const matches = findDaySections(getItinerarySections(snapshot), query);
 
   if (matches.length === 0) {
-    throw new Error(`No day matching "${query}" found.`);
+    throw new Error(
+      `No day matching "${query}" found. Use wanderlog_get_trip to see this trip's days.`,
+    );
   }
   if (matches.length > 1) {
-    throw new Error(`Multiple days matching "${query}" found.`);
+    const dates = matches.map((match) => match.date).join(", ");
+    throw new Error(
+      `Multiple days match "${query}": ${dates}. Use "day N" or the date instead.`,
+    );
   }
   return matches[0]!;
 }

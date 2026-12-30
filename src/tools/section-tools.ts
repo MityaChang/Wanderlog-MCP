@@ -48,7 +48,7 @@ export const sectionTools = [
           'New heading for the section. Pass "" (empty string) to clear it back to an untitled section.',
         ),
     },
-    annotations: writeHints(),
+    annotations: writeHints({ destructive: true, idempotent: true }),
     run: async (client, input) =>
       formatTripMutationResult(await client.updateSection(input)),
   }),

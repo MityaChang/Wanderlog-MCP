@@ -10,12 +10,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a checklist to one live Wanderlog day section.",
+    "description": "Add a checklist to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Optional day, date, or ISO date.",
@@ -37,7 +38,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -65,6 +66,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "amount": {
           "description": "Expense amount.",
@@ -101,7 +103,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -132,6 +134,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "checkIn": {
           "description": "Check-in date, YYYY-MM-DD.",
@@ -149,7 +152,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -173,12 +176,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a practical note to one live Wanderlog day section.",
+    "description": "Add a practical note to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Optional day, date, or ISO date.",
@@ -191,7 +195,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -213,12 +217,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a place to one live Wanderlog day section.",
+    "description": "Add a place to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Optional day, date, or ISO date.",
@@ -246,7 +251,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -274,6 +279,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "afterSection": {
           "description": "Insert the new section immediately after an existing section identified by its heading. Omit to append at the end.",
@@ -285,7 +291,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -301,17 +307,18 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Update an existing Wanderlog place with a note or time.",
+    "description": "Update an existing Wanderlog place with a note or time. Replaces the place's current note or times.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "endTime": {
           "description": "Optional end time in HH:mm.",
@@ -334,7 +341,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -356,12 +363,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Create a new Wanderlog trip with destination and dates.",
+    "description": "Create a new Wanderlog trip with destination and dates. Returns the new trip key; then add content with wanderlog_add_place and wanderlog_add_note.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "destination": {
           "description": "City or region name to plan around, for example Lisbon.",
@@ -417,6 +425,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "section": {
           "description": "The section to delete, identified by its heading. Use wanderlog_get_trip to see available sections.",
@@ -424,7 +433,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -441,8 +450,8 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": false,
     },
@@ -452,6 +461,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "amount": {
           "description": "Optional exact amount.",
@@ -501,7 +511,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -518,17 +528,18 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Replace text in one existing Wanderlog note.",
+    "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_note to delete a note instead.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "newText": {
           "description": "Replacement note text.",
@@ -540,7 +551,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -569,6 +580,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Optional guide itinerary day number.",
@@ -598,12 +610,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
-    "description": "View a full Wanderlog itinerary, or filter to one day.",
+    "description": "View a full Wanderlog itinerary, or filter to one day. Returns each day's places and notes with times; long trips are cut short with a hint to read the remaining days with the day filter.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Optional itinerary day number.",
@@ -612,7 +625,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "integer",
         },
         "tripId": {
-          "description": "Wanderlog trip ID, for example 12345.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -639,9 +652,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "tripId": {
-          "description": "Wanderlog trip ID, for example 12345.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -668,9 +682,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "tripId": {
-          "description": "Wanderlog trip ID, for example 12345.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -691,12 +706,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
-    "description": "List live budget expenses for a Wanderlog trip.",
+    "description": "List live budget expenses for a Wanderlog trip. Returns amount, currency, description, category and date for each expense.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "amount": {
           "description": "Optional exact amount.",
@@ -720,7 +736,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -741,12 +757,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
-    "description": "List trips in the authenticated Wanderlog account.",
+    "description": "List trips in the authenticated Wanderlog account. Returns each trip's key, title, dates and URL; pass the key as tripId to the other tools.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {},
       "type": "object",
     },
@@ -767,6 +784,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "amount": {
           "description": "Optional exact amount.",
@@ -790,7 +808,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -818,6 +836,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "text": {
           "description": "Note text to match and remove.",
@@ -825,7 +844,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -853,6 +872,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "place": {
           "description": "Natural-language reference to the place to remove. Supports ordinal prefixes for duplicates: '1st X', '2nd X', 'last X'. Supports day filters: 'X on day 2' or 'X on 2026-04-02'.",
@@ -860,7 +880,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -877,8 +897,8 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": false,
     },
@@ -888,6 +908,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "day": {
           "description": "Day to rename, for example day 2 or 2026-04-02.",
@@ -899,7 +920,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -928,6 +949,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "destination": {
           "description": "Destination to search public Wanderlog guides for, for example Vietnam or Kyoto.",
@@ -951,12 +973,13 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
-    "description": "Find real-world places near a latitude and longitude.",
+    "description": "Find real-world places near a latitude and longitude. Returns place names and place IDs; add one to a trip with wanderlog_add_place.",
     "execution": {
       "taskSupport": "forbidden",
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "latitude": {
           "description": "Latitude used to bias place search.",
@@ -985,8 +1008,8 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": false,
     },
@@ -996,6 +1019,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "heading": {
           "description": "New heading for the section. Pass "" (empty string) to clear it back to an untitled section.",
@@ -1007,7 +1031,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },
@@ -1036,6 +1060,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
       "properties": {
         "endDate": {
           "description": "New last day of the trip, YYYY-MM-DD.",
@@ -1052,7 +1077,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "tripId": {
-          "description": "Wanderlog trip key.",
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
           "minLength": 1,
           "type": "string",
         },

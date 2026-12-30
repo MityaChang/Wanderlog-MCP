@@ -63,7 +63,7 @@ describe("WanderlogClient", () => {
     );
 
     await expect(client.listTrips()).rejects.toThrow(
-      "Wanderlog request failed with status 401.",
+      "Wanderlog rejected the session (status 401). Copy a fresh connect.sid cookie into WANDERLOG_COOKIE and restart the server.",
     );
     await expect(client.listTrips()).rejects.not.toThrow("s%3Asecret-cookie");
   });
@@ -519,5 +519,18 @@ describe("WanderlogClient", () => {
       "Wanderlog did not respond within 30 seconds. Check your connection and try again.",
     );
     expect(signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it.each([
+    [403, "Wanderlog rejected the session (status 403). Copy a fresh connect.sid cookie into WANDERLOG_COOKIE and restart the server."],
+    [404, "Wanderlog could not find that trip or guide (status 404). Check the key with wanderlog_list_trips or wanderlog_search_guides."],
+    [500, "Wanderlog request failed with status 500."],
+  ])("explains HTTP status %i", async (status, message) => {
+    const client = new WanderlogClient(
+      { wanderlogCookie: "s%3Aabc.signature" },
+      async () => new Response("", { status }),
+    );
+
+    await expect(client.listTrips()).rejects.toThrow(message);
   });
 });

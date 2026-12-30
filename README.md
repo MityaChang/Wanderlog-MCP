@@ -295,11 +295,11 @@ client config and restart the client.
 The value should usually start with `s%3A`. Copy the full `connect.sid` value
 from browser DevTools, not from `document.cookie`.
 
-### The tool returns an authentication or request failure
+### The tool says `Wanderlog rejected the session`
 
-Your browser session may have expired, or Wanderlog may have changed its private
-API. Sign in to Wanderlog again, copy a fresh `connect.sid`, update your MCP
-client config, and restart the client.
+Your browser session has expired. Sign in to Wanderlog again, copy a fresh
+`connect.sid`, update your MCP client config, and restart the client. Other
+request failures can mean Wanderlog changed its private API.
 
 ### Running `npx wanderlog-itinerary-mcp` appears to hang
 

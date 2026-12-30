@@ -117,13 +117,6 @@ describe("formatTripDetailResult", () => {
     });
     expect(result.structuredContent).toEqual({ trip });
   });
-
-  it("formats a missing trip detail", () => {
-    expect(formatTripDetailResult(null)).toEqual({
-      content: [{ type: "text", text: "Wanderlog trip not found." }],
-      structuredContent: { trip: null },
-    });
-  });
 });
 
 describe("trip link formatters", () => {
@@ -350,7 +343,17 @@ describe("registerTripTools", () => {
     const { handlers } = registerTools({
       getGuide: async (guideKey, options) => {
         guideRequest = { guideKey, options };
-        return null;
+        return {
+          id: guideKey,
+          title: "Guide",
+          destination: null,
+          startDate: null,
+          endDate: null,
+          url: "https://wanderlog.com/view/guide-key",
+          forwardingEmail: null,
+          days: [],
+          generalItems: [],
+        };
       },
     });
 

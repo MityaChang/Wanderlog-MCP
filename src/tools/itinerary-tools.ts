@@ -14,7 +14,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_place",
     title: "Add Wanderlog place",
-    description: "Add a place to one live Wanderlog day section.",
+    description:
+      "Add a place to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
     input: {
       tripId: tripKey,
       place: z.string().min(1).describe("Place name to add to the trip."),
@@ -34,7 +35,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_note",
     title: "Add Wanderlog note",
-    description: "Add a practical note to one live Wanderlog day section.",
+    description:
+      "Add a practical note to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
     input: {
       tripId: tripKey,
       text: z.string().min(1).describe("Plain-text note content."),
@@ -61,7 +63,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_checklist",
     title: "Add Wanderlog checklist",
-    description: "Add a checklist to one live Wanderlog day section.",
+    description:
+      "Add a checklist to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
     input: {
       tripId: tripKey,
       items: z.array(z.string().min(1)).min(1).describe("Checklist items."),
@@ -79,7 +82,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_annotate_place",
     title: "Annotate Wanderlog place",
-    description: "Update an existing Wanderlog place with a note or time.",
+    description:
+      "Update an existing Wanderlog place with a note or time. Replaces the place's current note or times.",
     input: {
       tripId: tripKey,
       place: z.string().min(1).describe("Existing place name to update."),
@@ -87,20 +91,21 @@ export const itineraryTools = [
       startTime: clockTime("Optional start time in HH:mm."),
       endTime: clockTime("Optional end time in HH:mm."),
     },
-    annotations: writeHints(),
+    annotations: writeHints({ destructive: true }),
     run: async (client, input) =>
       formatTripMutationResult(await client.annotatePlace(input)),
   }),
   defineTool({
     name: "wanderlog_edit_note",
     title: "Edit Wanderlog note",
-    description: "Replace text in one existing Wanderlog note.",
+    description:
+      "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_note to delete a note instead.",
     input: {
       tripId: tripKey,
       oldText: z.string().min(1).describe("Existing note text to replace."),
       newText: z.string().describe("Replacement note text."),
     },
-    annotations: writeHints(),
+    annotations: writeHints({ destructive: true }),
     run: async (client, input) =>
       formatTripMutationResult(await client.editNote(input)),
   }),

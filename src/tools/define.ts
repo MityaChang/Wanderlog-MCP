@@ -49,7 +49,10 @@ export function writeHints(
   };
 }
 
-export const tripKey = z.string().min(1).describe("Wanderlog trip key.");
+export const tripKey = z
+  .string()
+  .min(1)
+  .describe("Wanderlog trip key from wanderlog_list_trips.");
 
 export function isoDate(description: string) {
   return z

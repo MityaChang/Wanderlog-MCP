@@ -183,46 +183,65 @@ export function formatTripListResult(trips: TripSummary[]): CallToolResult {
   };
 }
 
-export function formatTripDetailResult(
-  trip: TripDetail | null,
-): CallToolResult {
-  if (!trip) {
-    return {
-      content: [{ type: "text", text: "Wanderlog trip not found." }],
-      structuredContent: { trip },
-    };
-  }
+export const CHARACTER_LIMIT = 25_000;
 
+export function formatTripDetailResult(
+  trip: TripDetail,
+  readTool = "wanderlog_get_trip",
+): CallToolResult {
   const destination = trip.destination ?? "destination not set";
   const dates =
     trip.startDate && trip.endDate
       ? `${trip.startDate} to ${trip.endDate}`
       : "dates not set";
-  const sections = [
-    `${trip.title} (${destination}, ${dates})\n${trip.url}`,
-    ...trip.days.map(formatDaySection),
-  ];
+  const header = `${trip.title} (${destination}, ${dates})\n${trip.url}`;
+  const general =
+    trip.generalItems.length > 0
+      ? [`General list\n${trip.generalItems.map(formatItem).join("\n")}`]
+      : [];
+  const daySections = trip.days.map(formatDaySection);
+  const fullText = [header, ...daySections, ...general].join("\n\n");
 
-  if (trip.generalItems.length > 0) {
-    sections.push(
-      `General list\n${trip.generalItems.map(formatItem).join("\n")}`,
-    );
-  }
-
-  return {
-    content: [{ type: "text", text: sections.join("\n\n") }],
-    structuredContent: { trip },
-  };
-}
-
-export function formatTripUrlResult(trip: TripDetail | null): CallToolResult {
-  if (!trip) {
+  if (fullText.length <= CHARACTER_LIMIT) {
     return {
-      content: [{ type: "text", text: "Wanderlog trip not found." }],
-      structuredContent: { tripId: null, url: null },
+      content: [{ type: "text", text: fullText }],
+      structuredContent: { trip },
     };
   }
 
+  // Keep whole days until the budget is spent, reserving room for the hint.
+  const footerReserve = 200;
+  let used = [header, ...general].join("\n\n").length + footerReserve;
+  let shown = 0;
+  while (
+    shown < daySections.length &&
+    used + daySections[shown]!.length + 2 <= CHARACTER_LIMIT
+  ) {
+    used += daySections[shown]!.length + 2;
+    shown += 1;
+  }
+
+  const shownDays = trip.days.slice(0, shown);
+  const nextDay = trip.days[shown]!;
+  const footer =
+    shown === 0
+      ? `This itinerary is too long to show at once. Call ${readTool} with day to read one day at a time.`
+      : `Showing days ${trip.days[0]!.day}-${shownDays.at(-1)!.day} of ${trip.days.length}. Call ${readTool} with day to read day ${nextDay.day} onward.`;
+
+  return {
+    content: [
+      {
+        type: "text",
+        text: [header, ...daySections.slice(0, shown), ...general, footer].join(
+          "\n\n",
+        ),
+      },
+    ],
+    structuredContent: { trip: { ...trip, days: shownDays }, truncated: true },
+  };
+}
+
+export function formatTripUrlResult(trip: TripDetail): CallToolResult {
   return {
     content: [{ type: "text", text: `${trip.title}: ${trip.url}` }],
     structuredContent: { tripId: trip.id, url: trip.url },
@@ -230,15 +249,8 @@ export function formatTripUrlResult(trip: TripDetail | null): CallToolResult {
 }
 
 export function formatTripForwardingEmailResult(
-  trip: TripDetail | null,
+  trip: TripDetail,
 ): CallToolResult {
-  if (!trip) {
-    return {
-      content: [{ type: "text", text: "Wanderlog trip not found." }],
-      structuredContent: { tripId: null, forwardingEmail: null },
-    };
-  }
-
   if (!trip.forwardingEmail) {
     return {
       content: [{ type: "text", text: `${trip.title} has no import email.` }],
