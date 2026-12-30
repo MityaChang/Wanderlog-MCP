@@ -187,7 +187,7 @@ describe("live expense tools", () => {
 
   it("routes wanderlog_add_expense through the live client", async () => {
     const { client, mutationClient } = createLiveClient(createBudgetTrip());
-    const { handlers, definitions } = registerTools(client);
+    const { handlers } = registerTools(client);
 
     await handlers.get("wanderlog_add_expense")?.({
       tripId: "trip-key",
@@ -198,8 +198,5 @@ describe("live expense tools", () => {
     });
 
     expect(mutationClient.submitted).toHaveLength(1);
-    expect(definitions.get("wanderlog_add_expense")?.description).not.toBe(
-      "Save an expense draft for a trip.",
-    );
   });
 });

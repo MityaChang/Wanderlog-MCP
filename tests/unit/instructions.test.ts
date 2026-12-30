@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WANDERLOG_SERVER_INSTRUCTIONS } from "../../src/instructions.js";
+import { registerTools } from "../helpers/tools.js";
 
 describe("WANDERLOG_SERVER_INSTRUCTIONS", () => {
   it("guides models to build practical day-by-day itineraries", () => {
@@ -32,24 +33,11 @@ describe("WANDERLOG_SERVER_INSTRUCTIONS", () => {
     expect(WANDERLOG_SERVER_INSTRUCTIONS.length).toBeLessThan(1800);
   });
 
-  it("explains local draft CRUD tools", () => {
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).toContain("local drafts");
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).toContain("wanderlog_list_drafts");
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).toContain("wanderlog_export_drafts");
-  });
+  it("only names tools that are registered", () => {
+    const { handlers } = registerTools();
+    const named =
+      WANDERLOG_SERVER_INSTRUCTIONS.match(/wanderlog_[a-z_]+/g) ?? [];
 
-  it("clarifies that local drafts are not yet live Wanderlog writes", () => {
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).toMatch(
-      /local drafts.*not.*live|not.*live.*local drafts/is,
-    );
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).not.toMatch(/add-place.*local/i);
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).not.toMatch(/add-note.*local/i);
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).not.toMatch(/add-expense.*local/i);
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).not.toContain("The add-hotel tool");
-  });
-
-  it("does not describe draft storage as in-memory (regression guard)", () => {
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).not.toMatch(/in[- ]memory/i);
-    expect(WANDERLOG_SERVER_INSTRUCTIONS).toContain("JSON file");
+    expect(named.filter((name) => !handlers.has(name))).toEqual([]);
   });
 });

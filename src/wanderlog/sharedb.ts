@@ -2,10 +2,11 @@ import WebSocket from "ws";
 
 import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
+import { isRecord } from "./snapshot.js";
 
 const COLLECTION = "tripPlans";
-const DEFAULT_BASE_URL = "https://wanderlog.com";
-const DEFAULT_WS_BASE_URL = "wss://wanderlog.com";
+const BASE_URL = "https://wanderlog.com";
+const WS_BASE_URL = "wss://wanderlog.com";
 
 export interface ShareDbSocketLike {
   on(event: "open", listener: () => void): this;
@@ -23,8 +24,6 @@ export type ShareDbSocketFactory = (input: {
 
 export interface ShareDbClientOptions {
   socketFactory?: ShareDbSocketFactory;
-  baseUrl?: string;
-  wsBaseUrl?: string;
 }
 
 type PendingSubscription = {
@@ -53,8 +52,6 @@ type ShareDbFrame = {
 
 export class ShareDbClient {
   private readonly socketFactory: ShareDbSocketFactory;
-  private readonly baseUrl: string;
-  private readonly wsBaseUrl: string;
   private socket: ShareDbSocketLike | null = null;
   private subscribePromise: Promise<{
     version: number;
@@ -71,8 +68,6 @@ export class ShareDbClient {
     private readonly tripId: string,
     options: ShareDbClientOptions = {},
   ) {
-    this.baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
-    this.wsBaseUrl = options.wsBaseUrl ?? DEFAULT_WS_BASE_URL;
     this.socketFactory = options.socketFactory ?? createWebSocket;
   }
 
@@ -133,10 +128,10 @@ export class ShareDbClient {
     }
 
     const socket = this.socketFactory({
-      url: `${this.wsBaseUrl}/api/tripPlans/wsOverall/${encodeURIComponent(this.tripId)}?clientSchemaVersion=2`,
+      url: `${WS_BASE_URL}/api/tripPlans/wsOverall/${encodeURIComponent(this.tripId)}?clientSchemaVersion=2`,
       headers: {
         Cookie: `connect.sid=${this.config.wanderlogCookie}`,
-        Origin: this.baseUrl,
+        Origin: BASE_URL,
       },
     });
     this.socket = socket;
@@ -286,8 +281,4 @@ function formatFrameError(error: unknown): string {
 
 function isJson0Ops(value: unknown): value is Json0Op[] {
   return Array.isArray(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }

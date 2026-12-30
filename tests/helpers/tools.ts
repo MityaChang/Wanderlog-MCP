@@ -1,9 +1,6 @@
 import { registerTripTools } from "../../src/tools/trips.js";
 
-type RegisterTripToolsArgs = Parameters<typeof registerTripTools>;
-
-export type TripClient = RegisterTripToolsArgs[1];
-export type DraftStore = RegisterTripToolsArgs[2];
+export type TripClient = Parameters<typeof registerTripTools>[1];
 export type ToolHandler = (input: unknown) => Promise<unknown>;
 export type ToolDefinition = {
   description?: string;
@@ -31,10 +28,7 @@ export function strictStub<T extends object>(
   }) as T;
 }
 
-export function registerTools(
-  client: Partial<TripClient> = {},
-  draftStore: Partial<DraftStore> = {},
-): {
+export function registerTools(client: Partial<TripClient> = {}): {
   handlers: Map<string, ToolHandler>;
   definitions: Map<string, ToolDefinition>;
 } {
@@ -54,7 +48,6 @@ export function registerTools(
   registerTripTools(
     server as never,
     strictStub<TripClient>("TripClient", client),
-    strictStub<DraftStore>("DraftItineraryStore", draftStore),
   );
 
   return { handlers, definitions };

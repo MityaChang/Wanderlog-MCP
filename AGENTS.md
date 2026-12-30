@@ -10,7 +10,10 @@ tasks, use judgment.
 
 - Use TypeScript strict mode
 - All API endpoints must have tests
-- Follow the existing error handling patterns in `src/utils/errors.ts`
+- Error handling: throw an `Error` whose message says what failed and how to
+  fix it. Tool handlers do not catch; the MCP SDK returns the message as an
+  `isError` result. Rewrap only to add context. `ConfigError` is for startup
+  configuration only.
 
 ## 1. Think Before Coding
 

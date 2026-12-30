@@ -85,7 +85,7 @@ describe("ShareDbClient", () => {
     });
     await subscription;
 
-    const submission = client.submit([{ p: ["title"], r: "Live" }]);
+    const submission = client.submit([{ p: ["title"], oi: "Live" }]);
 
     expect(socket.sent).toContainEqual({
       a: "op",
@@ -93,7 +93,7 @@ describe("ShareDbClient", () => {
       d: "trip-key",
       v: 3,
       seq: 1,
-      op: [{ p: ["title"], r: "Live" }],
+      op: [{ p: ["title"], oi: "Live" }],
     });
 
     socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 1 });
@@ -116,11 +116,11 @@ describe("ShareDbClient", () => {
     });
     await subscription;
 
-    const firstSubmission = client.submit([{ p: ["title"], r: "Live" }]);
+    const firstSubmission = client.submit([{ p: ["title"], oi: "Live" }]);
     socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 1 });
     await firstSubmission;
 
-    const secondSubmission = client.submit([{ p: ["title"], r: "Live 2" }]);
+    const secondSubmission = client.submit([{ p: ["title"], oi: "Live 2" }]);
 
     expect(socket.sent).toContainEqual({
       a: "op",
@@ -128,7 +128,7 @@ describe("ShareDbClient", () => {
       d: "trip-key",
       v: 4,
       seq: 2,
-      op: [{ p: ["title"], r: "Live 2" }],
+      op: [{ p: ["title"], oi: "Live 2" }],
     });
 
     socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 5, seq: 2 });
@@ -157,10 +157,10 @@ describe("ShareDbClient", () => {
       c: "tripPlans",
       d: "trip-key",
       v: 4,
-      op: [{ p: ["title"], r: "Remote" }],
+      op: [{ p: ["title"], oi: "Remote" }],
     });
 
-    expect(remoteOps).toEqual([[{ p: ["title"], r: "Remote" }]]);
+    expect(remoteOps).toEqual([[{ p: ["title"], oi: "Remote" }]]);
   });
 
   it("rejects a submitted op when Wanderlog returns an error for its seq", async () => {
@@ -178,7 +178,7 @@ describe("ShareDbClient", () => {
     });
     await subscription;
 
-    const submission = client.submit([{ p: ["title"], r: "Live" }]);
+    const submission = client.submit([{ p: ["title"], oi: "Live" }]);
 
     socket.receive({
       a: "op",
@@ -203,7 +203,7 @@ describe("ShareDbClient", () => {
     const socket = new FakeSocket();
     const client = createClient(socket);
 
-    await expect(client.submit([{ p: ["title"], r: "Live" }])).rejects.toThrow(
+    await expect(client.submit([{ p: ["title"], oi: "Live" }])).rejects.toThrow(
       /subscription/i,
     );
     expect(socket.sent).toEqual([]);
@@ -226,7 +226,7 @@ describe("ShareDbClient", () => {
 
     client.close();
 
-    await expect(client.submit([{ p: ["title"], r: "Live" }])).rejects.toThrow(
+    await expect(client.submit([{ p: ["title"], oi: "Live" }])).rejects.toThrow(
       /subscription/i,
     );
   });

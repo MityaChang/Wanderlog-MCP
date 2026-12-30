@@ -4,6 +4,12 @@
  * HTTP requests or mutations.
  */
 
+import {
+  getItinerarySections,
+  isRecord,
+  normalizeSearchText,
+} from "../snapshot.js";
+
 export type PlaceRefMatch = {
   sectionIndex: number;
   blockIndex: number;
@@ -83,7 +89,7 @@ export function resolvePlaceRef(
   snapshot: unknown,
   ref: string,
 ): PlaceRefResult {
-  const normalized = normalize(ref);
+  const normalized = normalizeSearchText(ref);
   if (!normalized) return { kind: "none" };
 
   const sections = getItinerarySections(snapshot);
@@ -165,7 +171,7 @@ function findNameMatches(
       const rawName =
         typeof block.place.name === "string" ? block.place.name : "";
       if (!rawName) continue;
-      const normalized = normalize(rawName);
+      const normalized = normalizeSearchText(rawName);
       const hit =
         mode === "exact" ? normalized === ref : normalized.includes(ref);
       if (hit) {
@@ -264,7 +270,7 @@ function resolveDayContextIndex(
     const section = sections[i];
     if (!isRecord(section) || section.mode !== "dayPlan") continue;
     const heading = typeof section.heading === "string" ? section.heading : "";
-    if (normalize(heading) === normalized) return i;
+    if (normalizeSearchText(heading) === normalized) return i;
   }
 
   return null;
@@ -277,22 +283,4 @@ function finalize(candidates: PlaceRefMatch[]): PlaceRefResult {
     kind: "ambiguous",
     candidates: candidates.slice(0, MAX_AMBIGUOUS_CANDIDATES),
   };
-}
-
-function getItinerarySections(snapshot: unknown): unknown[] {
-  if (!isRecord(snapshot) || !isRecord(snapshot.itinerary)) return [];
-  return Array.isArray(snapshot.itinerary.sections)
-    ? snapshot.itinerary.sections
-    : [];
-}
-
-function normalize(s: string): string {
-  return s
-    .replace(/[\s\-–—]+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null;
 }
