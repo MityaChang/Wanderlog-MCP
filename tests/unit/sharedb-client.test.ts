@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Json0Op } from "../../src/ot/apply.js";
 import {
@@ -39,7 +39,26 @@ function createClient(socket: FakeSocket): ShareDbClient {
   });
 }
 
+async function subscribeClient(socket: FakeSocket): Promise<ShareDbClient> {
+  const client = createClient(socket);
+  const subscription = client.subscribe();
+  socket.open();
+  socket.receive({ a: "hs", id: "session-1" });
+  socket.receive({
+    a: "s",
+    c: "tripPlans",
+    d: "trip-key",
+    data: { v: 3, data: { title: "Draft" } },
+  });
+  await subscription;
+  return client;
+}
+
 describe("ShareDbClient", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("handshakes before subscribing to the trip document", async () => {
     const socket = new FakeSocket();
     const client = createClient(socket);
@@ -242,5 +261,60 @@ describe("ShareDbClient", () => {
 
     expect(socket.isClosed).toBe(true);
     return expect(subscription).rejects.toThrow(/closed/i);
+  });
+
+  it("rejects a subscription that gets no response in time and closes the socket", async () => {
+    vi.useFakeTimers();
+    const socket = new FakeSocket();
+    const client = createClient(socket);
+    const subscription = client.subscribe();
+    socket.open();
+
+    vi.advanceTimersByTime(15_000);
+
+    await expect(subscription).rejects.toThrow(
+      "Wanderlog did not respond to the trip subscription within 15 seconds.",
+    );
+    expect(socket.isClosed).toBe(true);
+  });
+
+  it("rejects an unacknowledged submit as possibly applied and closes the socket", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+    vi.useFakeTimers();
+
+    const submission = client.submit([{ p: ["title"], oi: "Live" }]);
+    vi.advanceTimersByTime(15_000);
+
+    await expect(submission).rejects.toThrow(
+      /may or may not have been applied.*wanderlog_get_trip/,
+    );
+    expect(socket.isClosed).toBe(true);
+  });
+
+  it("does not time out an acknowledged submit", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+    vi.useFakeTimers();
+
+    const submission = client.submit([{ p: ["title"], oi: "Live" }]);
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 3, seq: 1 });
+    await submission;
+    vi.advanceTimersByTime(15_000);
+
+    expect(socket.isClosed).toBe(false);
+  });
+
+  it("notifies close listeners when the socket closes", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+    let closed = 0;
+    client.onClose(() => {
+      closed += 1;
+    });
+
+    socket.close();
+
+    expect(closed).toBe(1);
   });
 });

@@ -14,6 +14,7 @@ class FakeTripMutationClient implements TripMutationClient {
   closeCount = 0;
   subscribeCount = 0;
   private remoteListener: ((ops: Json0Op[]) => void) | null = null;
+  private closeListener: (() => void) | null = null;
 
   constructor(
     private readonly snapshot: unknown,
@@ -51,6 +52,14 @@ class FakeTripMutationClient implements TripMutationClient {
 
   emitRemoteOp(ops: Json0Op[]): void {
     this.remoteListener?.(ops);
+  }
+
+  onClose(listener: () => void): void {
+    this.closeListener = listener;
+  }
+
+  emitClose(): void {
+    this.closeListener?.();
   }
 
   close(): void {
@@ -143,7 +152,7 @@ describe("TripMutationCache", () => {
     });
   });
 
-  it("does not mutate the cached snapshot when submit fails", async () => {
+  it("drops the cached trip when submit fails", async () => {
     const client = new FakeTripMutationClient({ title: "Draft" }, [], {
       failSubmit: true,
     });
@@ -158,6 +167,8 @@ describe("TripMutationCache", () => {
     await expect(cache.getSnapshot("trip-1")).resolves.toEqual({
       title: "Draft",
     });
+    expect(client.closeCount).toBe(1);
+    expect(client.subscribeCount).toBe(2);
   });
 
   it("closes a client whose subscription fails", async () => {
@@ -170,5 +181,30 @@ describe("TripMutationCache", () => {
       "subscribe failed",
     );
     expect(client.closeCount).toBe(1);
+  });
+
+  it("drops the cached trip when a remote op cannot be applied", async () => {
+    const client = new FakeTripMutationClient({ title: "Draft" });
+    const cache = new TripMutationCache(createFactory({ default: client }));
+    await cache.getSnapshot("trip-1");
+
+    expect(() =>
+      client.emitRemoteOp([{ p: ["missing", "key"], oi: 1 }]),
+    ).not.toThrow();
+
+    await cache.getSnapshot("trip-1");
+    expect(client.closeCount).toBe(1);
+    expect(client.subscribeCount).toBe(2);
+  });
+
+  it("re-subscribes after the connection closes", async () => {
+    const client = new FakeTripMutationClient({ title: "Draft" });
+    const cache = new TripMutationCache(createFactory({ default: client }));
+    await cache.getSnapshot("trip-1");
+
+    client.emitClose();
+    await cache.getSnapshot("trip-1");
+
+    expect(client.subscribeCount).toBe(2);
   });
 });
