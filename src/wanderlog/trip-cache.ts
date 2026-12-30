@@ -20,7 +20,6 @@ export class TripMutationCache {
   private readonly entries = new Map<string, CacheEntry>();
   private readonly subscriptions = new Map<string, Promise<CacheEntry>>();
   private readonly submitQueues = new Map<string, Promise<unknown>>();
-  private isClosed = false;
 
   constructor(private readonly clientFactory: TripMutationClientFactory) {}
 
@@ -34,7 +33,6 @@ export class TripMutationCache {
 
   async submit(tripId: string, ops: Json0Op[]): Promise<unknown> {
     return this.withSubmitQueue(tripId, async () => {
-      this.assertOpen();
       const entry = await this.ensureEntry(tripId);
       await entry.client.submit(ops);
       entry.snapshot = applyJson0(entry.snapshot, ops);
@@ -42,19 +40,7 @@ export class TripMutationCache {
     });
   }
 
-  closeAll(): void {
-    this.isClosed = true;
-    for (const entry of this.entries.values()) {
-      entry.client.close();
-    }
-    this.entries.clear();
-    this.subscriptions.clear();
-    this.submitQueues.clear();
-  }
-
   private async ensureEntry(tripId: string): Promise<CacheEntry> {
-    this.assertOpen();
-
     const existing = this.entries.get(tripId);
     if (existing) {
       return existing;
@@ -75,7 +61,6 @@ export class TripMutationCache {
   }
 
   private async subscribeAndCache(tripId: string): Promise<CacheEntry> {
-    this.assertOpen();
     const client = this.clientFactory(tripId);
     let snapshot: unknown;
     try {
@@ -84,11 +69,6 @@ export class TripMutationCache {
     } catch (error) {
       client.close();
       throw error;
-    }
-
-    if (this.isClosed) {
-      client.close();
-      throw new Error("Trip mutation cache is closed.");
     }
 
     const entry: CacheEntry = { client, snapshot };
@@ -116,11 +96,5 @@ export class TripMutationCache {
       next.catch(() => undefined),
     );
     return next;
-  }
-
-  private assertOpen(): void {
-    if (this.isClosed) {
-      throw new Error("Trip mutation cache is closed.");
-    }
   }
 }

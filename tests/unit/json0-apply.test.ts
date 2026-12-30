@@ -20,7 +20,7 @@ describe("applyJson0", () => {
     expect(input.sections.map((section) => section.title)).toEqual(["A", "B"]);
   });
 
-  it("applies object, string, number, move, and replace ops", () => {
+  it("applies object, string, number, and move ops", () => {
     const input = {
       title: "Trip",
       count: 2,
@@ -29,7 +29,7 @@ describe("applyJson0", () => {
     };
 
     const result = applyJson0(input, [
-      { p: ["title"], r: "Live Trip" },
+      { p: ["title"], od: "Trip", oi: "Live Trip" },
       { p: ["count"], na: 3 },
       { p: ["meta", "note", 5], si: " there" },
       { p: ["meta", "note", 0], sd: "hello" },

@@ -2,11 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 
-import type {
-  CreateDraftInput,
-  DraftItem,
-  DraftItineraryStore,
-} from "../drafts/store.js";
+import type { DraftItem, DraftItineraryStore } from "../drafts/store.js";
 import type { WanderlogClient } from "../wanderlog/client.js";
 import type {
   CreatedTrip,
@@ -22,7 +18,7 @@ import type {
   UpdateTripDatesInput,
 } from "../wanderlog/types.js";
 
-type TripClient = Pick<
+export type TripClient = Pick<
   WanderlogClient,
   | "addChecklist"
   | "addExpense"

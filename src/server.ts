@@ -6,35 +6,8 @@ import {
   type DraftItineraryStore,
 } from "./drafts/store.js";
 import { WANDERLOG_SERVER_INSTRUCTIONS } from "./instructions.js";
-import { registerTripTools } from "./tools/trips.js";
+import { registerTripTools, type TripClient } from "./tools/trips.js";
 import { WanderlogClient } from "./wanderlog/client.js";
-
-type TripClient = Pick<
-  WanderlogClient,
-  | "addChecklist"
-  | "addExpense"
-  | "addHotel"
-  | "addNote"
-  | "addPlace"
-  | "addSection"
-  | "annotatePlace"
-  | "createTrip"
-  | "deleteSection"
-  | "editExpense"
-  | "editNote"
-  | "getGuide"
-  | "getTrip"
-  | "listExpenses"
-  | "listTrips"
-  | "renameDay"
-  | "removeExpense"
-  | "removeNote"
-  | "removePlace"
-  | "searchGuides"
-  | "searchPlaces"
-  | "updateSection"
-  | "updateTripDates"
->;
 
 export function createServer(
   client?: TripClient,

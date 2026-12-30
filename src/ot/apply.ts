@@ -10,7 +10,6 @@ export type Json0Op = {
   si?: string;
   sd?: string;
   na?: number;
-  r?: unknown;
   t?: string;
   o?: unknown;
 };
@@ -34,11 +33,6 @@ function applySingleOp(document: JsonContainer, op: Json0Op): void {
 
   if (op.t !== undefined) {
     applySubtypeOp(document, op);
-    return;
-  }
-
-  if (op.r !== undefined) {
-    replaceValue(document, op.p, op.r);
     return;
   }
 
@@ -204,31 +198,6 @@ function updateObject(document: JsonContainer, op: Json0Op): void {
   }
 }
 
-function replaceValue(
-  document: JsonContainer,
-  path: Json0Path,
-  replacement: unknown,
-): void {
-  const parent = parentAt(document, path);
-  const key = lastPathPart(path);
-
-  if (Array.isArray(parent)) {
-    if (typeof key !== "number") {
-      throwPathError(path, "replace on array requires numeric final path part");
-    }
-    if (key < 0 || key >= parent.length) {
-      throwPathError(path, `replace index ${key} is out of bounds`);
-    }
-    parent[key] = replacement;
-    return;
-  }
-
-  if (typeof key !== "string") {
-    throwPathError(path, "replace on object requires string final path part");
-  }
-  parent[key] = replacement;
-}
-
 function addNumber(
   document: JsonContainer,
   path: Json0Path,
@@ -297,13 +266,9 @@ function parentAt(document: JsonContainer, path: Json0Path): JsonContainer {
 
 function valueAt(
   container: unknown,
-  key: string | number | undefined,
+  key: string | number,
   path: Json0Path,
 ): unknown {
-  if (key === undefined) {
-    throwPathError(path, "path is incomplete");
-  }
-
   if (Array.isArray(container)) {
     if (typeof key !== "number") {
       throwPathError(path, "array path part must be numeric");
