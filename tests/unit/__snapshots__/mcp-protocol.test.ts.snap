@@ -746,6 +746,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "taskSupport": "forbidden",
     },
     "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
       "properties": {},
       "type": "object",
     },
