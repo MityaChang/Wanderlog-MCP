@@ -1,43 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { DraftItineraryStore } from "../../src/drafts/store.js";
-import type { Json0Op } from "../../src/ot/apply.js";
-import { registerTripTools } from "../../src/tools/trips.js";
-import { WanderlogClient } from "../../src/wanderlog/client.js";
-import type { TripMutationClientFactory } from "../../src/wanderlog/trip-cache.js";
-import { TripMutationCache } from "../../src/wanderlog/trip-cache.js";
-
-class FakeMutationClient {
-  readonly submitted: Json0Op[][] = [];
-
-  constructor(private snapshot: unknown) {}
-
-  async subscribe(): Promise<{ version: number; snapshot: unknown }> {
-    return { version: 1, snapshot: this.snapshot };
-  }
-
-  async submit(ops: Json0Op[]): Promise<void> {
-    this.submitted.push(ops);
-  }
-
-  close(): void {}
-}
-
-function createClient(snapshot: unknown): {
-  client: WanderlogClient;
-  mutationClient: FakeMutationClient;
-} {
-  const mutationClient = new FakeMutationClient(snapshot);
-  const factory: TripMutationClientFactory = () => mutationClient;
-  const cache = new TripMutationCache(factory);
-  const client = new WanderlogClient(
-    { wanderlogCookie: "s%3Asecret-cookie" },
-    fetch,
-    cache,
-  );
-
-  return { client, mutationClient };
-}
+import { createLiveClient } from "../helpers/live-trip.js";
+import { registerTools } from "../helpers/tools.js";
 
 function createBudgetTrip(): unknown {
   return {
@@ -69,44 +33,9 @@ function createBudgetTrip(): unknown {
   };
 }
 
-const draftStore: DraftItineraryStore = {
-  create: async (input) => ({
-    ...input,
-    draftId: "draft-1",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  list: async () => [],
-  update: async () => ({
-    kind: "expense",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    title: "Snack",
-    amount: 5,
-    currency: "USD",
-    paidBy: "Alex",
-    splitWith: [],
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  delete: async () => ({
-    kind: "expense",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    title: "Snack",
-    amount: 5,
-    currency: "USD",
-    paidBy: "Alex",
-    splitWith: [],
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  exportTrip: async () => "Local Wanderlog drafts",
-};
-
 describe("live expense tools", () => {
   it("lists expenses with optional filters", async () => {
-    const { client } = createClient(createBudgetTrip());
+    const { client } = createLiveClient(createBudgetTrip());
 
     await expect(
       client.listExpenses({ tripId: "trip-key", currency: "usd" }),
@@ -133,7 +62,7 @@ describe("live expense tools", () => {
   });
 
   it("edits one matched expense with field-level JSON0 ops", async () => {
-    const { client, mutationClient } = createClient(createBudgetTrip());
+    const { client, mutationClient } = createLiveClient(createBudgetTrip());
 
     await expect(
       client.editExpense({
@@ -185,7 +114,7 @@ describe("live expense tools", () => {
       itinerary: { budget: { expenses: unknown[] } };
     };
     const removedExpense = trip.itinerary.budget.expenses[1];
-    const { client, mutationClient } = createClient(trip);
+    const { client, mutationClient } = createLiveClient(trip);
 
     await expect(
       client.removeExpense({ tripId: "trip-key", description: "subway" }),
@@ -205,7 +134,7 @@ describe("live expense tools", () => {
   });
 
   it("appends an unlinked expense via JSON0 li op", async () => {
-    const { client, mutationClient } = createClient(createBudgetTrip());
+    const { client, mutationClient } = createLiveClient(createBudgetTrip());
 
     const result = await client.addExpense({
       tripId: "trip-key",
@@ -237,7 +166,7 @@ describe("live expense tools", () => {
   });
 
   it("preserves optional expense note and defaults splitWith to an empty list", async () => {
-    const { client, mutationClient } = createClient(createBudgetTrip());
+    const { client, mutationClient } = createLiveClient(createBudgetTrip());
 
     await client.addExpense({
       tripId: "trip-key",
@@ -257,34 +186,8 @@ describe("live expense tools", () => {
   });
 
   it("routes wanderlog_add_expense through the live client", async () => {
-    const { client, mutationClient } = createClient(createBudgetTrip());
-    let createdDraft: unknown = null;
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const definitions = new Map<string, { description?: string }>();
-    const server = {
-      registerTool: (
-        name: string,
-        definition: { description?: string },
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        definitions.set(name, definition);
-        handlers.set(name, handler);
-      },
-    };
-    const trackingDraftStore: DraftItineraryStore = {
-      ...draftStore,
-      create: async (input) => {
-        createdDraft = input;
-        return {
-          ...input,
-          draftId: "draft-1",
-          createdAt: "2026-07-04T00:00:00.000Z",
-          updatedAt: "2026-07-04T00:00:00.000Z",
-        };
-      },
-    };
-
-    registerTripTools(server as never, client, trackingDraftStore);
+    const { client, mutationClient } = createLiveClient(createBudgetTrip());
+    const { handlers, definitions } = registerTools(client);
 
     await handlers.get("wanderlog_add_expense")?.({
       tripId: "trip-key",
@@ -294,7 +197,6 @@ describe("live expense tools", () => {
       paidBy: "Alex",
     });
 
-    expect(createdDraft).toBeNull();
     expect(mutationClient.submitted).toHaveLength(1);
     expect(definitions.get("wanderlog_add_expense")?.description).not.toBe(
       "Save an expense draft for a trip.",

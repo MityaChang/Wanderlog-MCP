@@ -1,43 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { DraftItineraryStore } from "../../src/drafts/store.js";
-import type { Json0Op } from "../../src/ot/apply.js";
-import { registerTripTools } from "../../src/tools/trips.js";
-import { WanderlogClient } from "../../src/wanderlog/client.js";
-import type { TripMutationClientFactory } from "../../src/wanderlog/trip-cache.js";
-import { TripMutationCache } from "../../src/wanderlog/trip-cache.js";
-
-class FakeMutationClient {
-  readonly submitted: Json0Op[][] = [];
-
-  constructor(private snapshot: unknown) {}
-
-  async subscribe(): Promise<{ version: number; snapshot: unknown }> {
-    return { version: 1, snapshot: this.snapshot };
-  }
-
-  async submit(ops: Json0Op[]): Promise<void> {
-    this.submitted.push(ops);
-  }
-
-  close(): void {}
-}
-
-function createClient(snapshot: unknown): {
-  client: WanderlogClient;
-  mutationClient: FakeMutationClient;
-} {
-  const mutationClient = new FakeMutationClient(snapshot);
-  const factory: TripMutationClientFactory = () => mutationClient;
-  const cache = new TripMutationCache(factory);
-  const client = new WanderlogClient(
-    { wanderlogCookie: "s%3Asecret-cookie" },
-    fetch,
-    cache,
-  );
-
-  return { client, mutationClient };
-}
+import { createLiveClient } from "../helpers/live-trip.js";
+import { registerTools } from "../helpers/tools.js";
 
 function createTrip(): unknown {
   return {
@@ -71,36 +35,9 @@ function createTrip(): unknown {
   };
 }
 
-const draftStore: DraftItineraryStore = {
-  create: async (input) => ({
-    ...input,
-    draftId: "draft-1",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  list: async () => [],
-  update: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  delete: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  exportTrip: async () => "Local Wanderlog drafts",
-};
-
 describe("live trip date tools", () => {
   it("extends a trip date range by adding empty day sections and top-level dates", async () => {
-    const { client, mutationClient } = createClient(createTrip());
+    const { client, mutationClient } = createLiveClient(createTrip());
 
     await expect(
       client.updateTripDates({
@@ -137,7 +74,7 @@ describe("live trip date tools", () => {
   });
 
   it("refuses to shorten a trip when removed days contain blocks unless forced", async () => {
-    const { client, mutationClient } = createClient(createTrip());
+    const { client, mutationClient } = createLiveClient(createTrip());
 
     await expect(
       client.updateTripDates({
@@ -153,7 +90,7 @@ describe("live trip date tools", () => {
   it("shortens a trip with force by deleting removed day sections", async () => {
     const trip = createTrip() as { itinerary: { sections: unknown[] } };
     const removedSection = trip.itinerary.sections[1];
-    const { client, mutationClient } = createClient(trip);
+    const { client, mutationClient } = createLiveClient(trip);
 
     await expect(
       client.updateTripDates({
@@ -186,7 +123,7 @@ describe("live trip date tools", () => {
   });
 
   it("renames one day section heading", async () => {
-    const { client, mutationClient } = createClient(createTrip());
+    const { client, mutationClient } = createLiveClient(createTrip());
 
     await expect(
       client.renameDay({
@@ -211,19 +148,8 @@ describe("live trip date tools", () => {
   });
 
   it("registers live trip date and day-name tools", () => {
-    const { client } = createClient(createTrip());
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: { description?: string },
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { client } = createLiveClient(createTrip());
+    const { handlers } = registerTools(client);
 
     expect(handlers.has("wanderlog_update_trip_dates")).toBe(true);
     expect(handlers.has("wanderlog_rename_day")).toBe(true);
