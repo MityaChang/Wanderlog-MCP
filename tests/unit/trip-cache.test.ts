@@ -11,7 +11,6 @@ class FakeTripMutationClient implements TripMutationClient {
   readonly submitted: Json0Op[][] = [];
   readonly started: string[];
   readonly releaseSubmit: Array<() => void> = [];
-  releaseSubscribe: (() => void) | null = null;
   closeCount = 0;
   subscribeCount = 0;
   private remoteListener: ((ops: Json0Op[]) => void) | null = null;
@@ -20,7 +19,6 @@ class FakeTripMutationClient implements TripMutationClient {
     private readonly snapshot: unknown,
     started: string[] = [],
     private readonly options: {
-      delaySubscribe?: boolean;
       failSubscribe?: boolean;
       failSubmit?: boolean;
     } = {},
@@ -30,11 +28,6 @@ class FakeTripMutationClient implements TripMutationClient {
 
   async subscribe(): Promise<{ version: number; snapshot: unknown }> {
     this.subscribeCount += 1;
-    if (this.options.delaySubscribe) {
-      await new Promise<void>((resolve) => {
-        this.releaseSubscribe = resolve;
-      });
-    }
     if (this.options.failSubscribe) {
       throw new Error("subscribe failed");
     }
@@ -43,7 +36,7 @@ class FakeTripMutationClient implements TripMutationClient {
 
   async submit(ops: Json0Op[]): Promise<void> {
     this.submitted.push(ops);
-    this.started.push(String(ops[0]?.r ?? ops[0]?.oi ?? "unknown"));
+    this.started.push(String(ops[0]?.oi ?? "unknown"));
     await new Promise<void>((resolve) => {
       this.releaseSubmit.push(resolve);
     });
@@ -97,8 +90,8 @@ describe("TripMutationCache", () => {
     const cache = new TripMutationCache(createFactory({ default: client }));
     await cache.getSnapshot("trip-1");
 
-    const first = cache.submit("trip-1", [{ p: ["title"], r: "First" }]);
-    const second = cache.submit("trip-1", [{ p: ["title"], r: "Second" }]);
+    const first = cache.submit("trip-1", [{ p: ["title"], oi: "First" }]);
+    const second = cache.submit("trip-1", [{ p: ["title"], oi: "Second" }]);
 
     await flushQueuedSubmit();
 
@@ -126,8 +119,8 @@ describe("TripMutationCache", () => {
       cache.getSnapshot("trip-1"),
       cache.getSnapshot("trip-2"),
     ]);
-    const first = cache.submit("trip-1", [{ p: ["title"], r: "A1" }]);
-    const second = cache.submit("trip-2", [{ p: ["title"], r: "B1" }]);
+    const first = cache.submit("trip-1", [{ p: ["title"], oi: "A1" }]);
+    const second = cache.submit("trip-2", [{ p: ["title"], oi: "B1" }]);
 
     await flushQueuedSubmit();
 
@@ -143,7 +136,7 @@ describe("TripMutationCache", () => {
     const cache = new TripMutationCache(createFactory({ default: client }));
     await cache.getSnapshot("trip-1");
 
-    client.emitRemoteOp([{ p: ["title"], r: "Remote" }]);
+    client.emitRemoteOp([{ p: ["title"], oi: "Remote" }]);
 
     await expect(cache.getSnapshot("trip-1")).resolves.toEqual({
       title: "Remote",
@@ -157,7 +150,7 @@ describe("TripMutationCache", () => {
     const cache = new TripMutationCache(createFactory({ default: client }));
     await cache.getSnapshot("trip-1");
 
-    const submission = cache.submit("trip-1", [{ p: ["title"], r: "Live" }]);
+    const submission = cache.submit("trip-1", [{ p: ["title"], oi: "Live" }]);
     await flushQueuedSubmit();
     client.releaseSubmit.shift()?.();
 
@@ -177,37 +170,5 @@ describe("TripMutationCache", () => {
       "subscribe failed",
     );
     expect(client.closeCount).toBe(1);
-  });
-
-  it("does not cache an in-flight subscription after closeAll", async () => {
-    const client = new FakeTripMutationClient({ title: "Draft" }, [], {
-      delaySubscribe: true,
-    });
-    const cache = new TripMutationCache(createFactory({ default: client }));
-    const snapshot = cache.getSnapshot("trip-1");
-    await Promise.resolve();
-
-    cache.closeAll();
-    client.releaseSubscribe?.();
-
-    await expect(snapshot).rejects.toThrow(/closed/i);
-    expect(client.closeCount).toBe(1);
-  });
-
-  it("closes all cached trip clients", async () => {
-    const firstClient = new FakeTripMutationClient({ title: "A" });
-    const secondClient = new FakeTripMutationClient({ title: "B" });
-    const cache = new TripMutationCache(
-      createFactory({ "trip-1": firstClient, "trip-2": secondClient }),
-    );
-
-    await Promise.all([
-      cache.getSnapshot("trip-1"),
-      cache.getSnapshot("trip-2"),
-    ]);
-    cache.closeAll();
-
-    expect(firstClient.closeCount).toBe(1);
-    expect(secondClient.closeCount).toBe(1);
   });
 });

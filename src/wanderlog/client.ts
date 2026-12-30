@@ -47,6 +47,11 @@ import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
 import { TripMutationCache } from "./trip-cache.js";
 import { resolvePlaceRef } from "./resolvers/place-ref.js";
+import {
+  getItinerarySections,
+  isRecord,
+  normalizeSearchText,
+} from "./snapshot.js";
 
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
@@ -639,38 +644,7 @@ export class WanderlogClient {
     const sections = getItinerarySections(snapshot);
     const index = findSectionByNormalizedHeading(sections, input.section);
     const section = sections[index] as Record<string, unknown>;
-
-    if (section.mode === "dayPlan") {
-      throw new Error(
-        `Day sections cannot be renamed here. Use wanderlog_rename_day to change a day's heading instead.`,
-      );
-    }
-
-    const normalizedHeading = normalizeSearchText(
-      typeof section.heading === "string" ? section.heading : "",
-    );
-    if (
-      section.mode === "placeList" &&
-      (normalizedHeading === "places to visit" ||
-        normalizedHeading === "places")
-    ) {
-      throw new Error(
-        `The "Places to visit" section cannot be renamed — it is the trip's default place list. Use wanderlog_get_trip to see your custom sections.`,
-      );
-    }
-
-    if (
-      typeof section.type === "string" &&
-      SYSTEM_SECTION_TYPES.has(section.type)
-    ) {
-      const label =
-        typeof section.heading === "string" && section.heading
-          ? section.heading
-          : section.type;
-      throw new Error(
-        `The "${label}" section is a system section and cannot be renamed. Use wanderlog_get_trip to see your custom sections.`,
-      );
-    }
+    assertCustomSection(section, "renamed");
 
     const oldHeading =
       typeof section.heading === "string" ? section.heading : undefined;
@@ -705,38 +679,7 @@ export class WanderlogClient {
     const sections = getItinerarySections(snapshot);
     const index = findSectionByNormalizedHeading(sections, input.section);
     const section = sections[index] as Record<string, unknown>;
-
-    if (section.mode === "dayPlan") {
-      throw new Error(
-        `Day sections cannot be deleted here. Use wanderlog_update_trip_dates to change the trip's date range instead.`,
-      );
-    }
-
-    const normalizedHeading = normalizeSearchText(
-      typeof section.heading === "string" ? section.heading : "",
-    );
-    if (
-      section.mode === "placeList" &&
-      (normalizedHeading === "places to visit" ||
-        normalizedHeading === "places")
-    ) {
-      throw new Error(
-        `The "Places to visit" section cannot be deleted — it is the trip's default place list.`,
-      );
-    }
-
-    if (
-      typeof section.type === "string" &&
-      SYSTEM_SECTION_TYPES.has(section.type)
-    ) {
-      const label =
-        typeof section.heading === "string" && section.heading
-          ? section.heading
-          : section.type;
-      throw new Error(
-        `The "${label}" section is a system section and cannot be deleted.`,
-      );
-    }
+    assertCustomSection(section, "deleted");
 
     await this.tripMutationCache.submit(input.tripId, [
       { p: ["itinerary", "sections", index], ld: section },
@@ -780,15 +723,6 @@ export class WanderlogClient {
 
     return readJsonResponse(response);
   }
-
-  private mutationTransportNotImplemented(
-    tripId: string,
-    action: string,
-  ): Promise<TripMutationResult> {
-    throw new Error(
-      `Wanderlog mutation transport is not implemented yet, so this server cannot ${action} in trip ${tripId}. Create the trip with wanderlog_create_trip, search candidates with wanderlog_search_places, then implement the ShareDB mutation transport before writing itinerary blocks.`,
-    );
-  }
 }
 
 async function readJsonResponse(response: Response): Promise<unknown> {
@@ -819,28 +753,26 @@ export function mapTripSummaries(raw: unknown): TripSummary[] {
       ]
     : [];
 
-  return trips
-    .filter((trip): trip is RawWanderlogTrip => {
-      return getTripIdentifier(trip) !== null;
-    })
-    .map((trip) => {
-      const id = getTripIdentifier(trip) ?? "";
-      const slug =
-        typeof trip.slug === "string" && trip.slug.length > 0
-          ? trip.slug
-          : null;
+  return trips.flatMap((trip) => {
+    const id = getTripIdentifier(trip);
+    return id === null ? [] : [mapTripSummary(trip, id)];
+  });
+}
 
-      return {
-        id,
-        title: trip.name ?? trip.title ?? "Untitled trip",
-        destination: trip.destination ?? null,
-        startDate: trip.startDate ?? null,
-        endDate: trip.endDate ?? null,
-        url: slug
-          ? `https://wanderlog.com/view/${id}/${slug}`
-          : `https://wanderlog.com/view/${id}`,
-      };
-    });
+function mapTripSummary(trip: RawWanderlogTrip, id: string): TripSummary {
+  const slug =
+    typeof trip.slug === "string" && trip.slug.length > 0 ? trip.slug : null;
+
+  return {
+    id,
+    title: trip.name ?? trip.title ?? "Untitled trip",
+    destination: trip.destination ?? null,
+    startDate: trip.startDate ?? null,
+    endDate: trip.endDate ?? null,
+    url: slug
+      ? `https://wanderlog.com/view/${id}/${slug}`
+      : `https://wanderlog.com/view/${id}`,
+  };
 }
 
 export function mapTripDetail(
@@ -848,25 +780,19 @@ export function mapTripDetail(
   options: { day?: number } = {},
 ): TripDetail | null {
   const trip = isTripDetailResponse(raw) ? (raw.trip ?? raw.tripPlan) : null;
+  const id = trip ? getTripIdentifier(trip) : null;
 
-  if (!trip || getTripIdentifier(trip) === null) {
-    return null;
-  }
-
-  const [summary] = mapTripSummaries({ trips: [trip] });
-
-  if (!summary) {
+  if (!trip || id === null) {
     return null;
   }
 
   const rawDays = trip.days ?? trip.itinerary?.sections ?? [];
   const days = rawDays
     .map(mapTripDay)
-    .filter((day): day is TripDay => day !== null)
     .filter((day) => options.day === undefined || day.day === options.day);
 
   return {
-    ...summary,
+    ...mapTripSummary(trip, id),
     forwardingEmail: trip.forwardingEmail ?? null,
     days,
     generalItems: (trip.generalItems ?? []).map(mapTripItem),
@@ -876,7 +802,7 @@ export function mapTripDetail(
 function mapTripDay(
   day: RawWanderlogTripDay | RawWanderlogTripSection,
   index: number,
-): TripDay | null {
+): TripDay {
   const dayNumber =
     "day" in day && typeof day.day === "number" ? day.day : index + 1;
 
@@ -1019,37 +945,6 @@ function createObjectSetOp(
     op.od = source[key];
   }
   return op;
-}
-
-function findPlaceBlock(
-  snapshot: unknown,
-  placeName: string,
-): { sectionIndex: number; blockIndex: number; block: unknown; name: string } {
-  const matches: Array<{
-    sectionIndex: number;
-    blockIndex: number;
-    block: unknown;
-    name: string;
-  }> = [];
-  const normalizedPlace = normalizeSearchText(placeName);
-
-  forEachBlock(snapshot, (block, sectionIndex, blockIndex) => {
-    if (!isRecord(block) || block.type !== "place" || !isRecord(block.place)) {
-      return;
-    }
-    const name = typeof block.place.name === "string" ? block.place.name : "";
-    if (normalizeSearchText(name) === normalizedPlace) {
-      matches.push({ sectionIndex, blockIndex, block, name });
-    }
-  });
-
-  if (matches.length === 0) {
-    throw new Error(`No place matching "${placeName}" found.`);
-  }
-  if (matches.length > 1) {
-    throw new Error(`Multiple places matching "${placeName}" found.`);
-  }
-  return matches[0]!;
 }
 
 function findNoteTextMatch(
@@ -1432,6 +1327,48 @@ function createCustomSection(heading: string): Record<string, unknown> {
   };
 }
 
+const PROTECTED_SECTION_HINTS = {
+  renamed: {
+    day: "Use wanderlog_rename_day to change a day's heading instead.",
+    other: " Use wanderlog_get_trip to see your custom sections.",
+  },
+  deleted: {
+    day: "Use wanderlog_update_trip_dates to change the trip's date range instead.",
+    other: "",
+  },
+} as const;
+
+function assertCustomSection(
+  section: Record<string, unknown>,
+  verb: keyof typeof PROTECTED_SECTION_HINTS,
+): void {
+  const hints = PROTECTED_SECTION_HINTS[verb];
+
+  if (section.mode === "dayPlan") {
+    throw new Error(`Day sections cannot be ${verb} here. ${hints.day}`);
+  }
+
+  const heading = typeof section.heading === "string" ? section.heading : "";
+  const normalizedHeading = normalizeSearchText(heading);
+  if (
+    section.mode === "placeList" &&
+    (normalizedHeading === "places to visit" || normalizedHeading === "places")
+  ) {
+    throw new Error(
+      `The "Places to visit" section cannot be ${verb} — it is the trip's default place list.${hints.other}`,
+    );
+  }
+
+  if (
+    typeof section.type === "string" &&
+    SYSTEM_SECTION_TYPES.has(section.type)
+  ) {
+    throw new Error(
+      `The "${heading || section.type}" section is a system section and cannot be ${verb}.${hints.other}`,
+    );
+  }
+}
+
 function findSectionByNormalizedHeading(
   sections: unknown[],
   query: string,
@@ -1523,24 +1460,22 @@ function findFirstDaySection(snapshot: unknown): {
   section: Record<string, unknown>;
   date: string;
 } {
-  const match = getItinerarySections(snapshot).findIndex((section) => {
-    return (
+  const sections = getItinerarySections(snapshot);
+  const index = sections.findIndex(
+    (section) =>
       isRecord(section) &&
       section.mode === "dayPlan" &&
-      typeof section.date === "string"
-    );
-  });
+      typeof section.date === "string",
+  );
 
-  if (match < 0) {
+  if (index < 0) {
     throw new Error("No day sections exist for this trip.");
   }
 
-  const section = getItinerarySections(snapshot)[match];
-  if (!isRecord(section) || typeof section.date !== "string") {
-    throw new Error("No day sections exist for this trip.");
-  }
-
-  return { index: match, section, date: section.date };
+  const section = sections[index] as Record<string, unknown> & {
+    date: string;
+  };
+  return { index, section, date: section.date };
 }
 
 function parseDayOrdinal(query: string): number | null {
@@ -1551,15 +1486,6 @@ function parseDayOrdinal(query: string): number | null {
   return Number.parseInt(match[1]!, 10);
 }
 
-function getItinerarySections(snapshot: unknown): unknown[] {
-  if (!isRecord(snapshot) || !isRecord(snapshot.itinerary)) {
-    return [];
-  }
-  return Array.isArray(snapshot.itinerary.sections)
-    ? snapshot.itinerary.sections
-    : [];
-}
-
 function getSectionBlocks(section: Record<string, unknown>): unknown[] {
   return Array.isArray(section.blocks) ? section.blocks : [];
 }
@@ -1568,14 +1494,7 @@ function forEachBlock(
   snapshot: unknown,
   visitor: (block: unknown, sectionIndex: number, blockIndex: number) => void,
 ): void {
-  if (!isRecord(snapshot) || !isRecord(snapshot.itinerary)) {
-    return;
-  }
-  const sections = snapshot.itinerary.sections;
-  if (!Array.isArray(sections)) {
-    return;
-  }
-  sections.forEach((section, sectionIndex) => {
+  getItinerarySections(snapshot).forEach((section, sectionIndex) => {
     if (!isRecord(section) || !Array.isArray(section.blocks)) {
       return;
     }
@@ -1606,39 +1525,19 @@ function getSnapshotTitle(snapshot: unknown): string {
   return "the trip";
 }
 
-function normalizeSearchText(value: string): string {
-  return value
-    .replace(/[\s\-–—]+/g, " ")
-    .trim()
-    .toLowerCase();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
+const TRIP_LIST_KEYS = [
+  "trips",
+  "ownTripPlans",
+  "friendsPrivateSharedTripPlans",
+  "friendsTripPlans",
+] as const;
 
 function isTripListResponse(raw: unknown): raw is WanderlogTripListResponse {
-  return (
-    typeof raw === "object" &&
-    raw !== null &&
-    (Array.isArray((raw as WanderlogTripListResponse).trips) ||
-      Array.isArray((raw as WanderlogTripListResponse).ownTripPlans) ||
-      Array.isArray(
-        (raw as WanderlogTripListResponse).friendsPrivateSharedTripPlans,
-      ) ||
-      Array.isArray((raw as WanderlogTripListResponse).friendsTripPlans))
-  );
+  return isRecord(raw) && TRIP_LIST_KEYS.some((key) => Array.isArray(raw[key]));
 }
 
 function isTripDetailResponse(
   raw: unknown,
 ): raw is WanderlogTripDetailResponse {
-  return (
-    typeof raw === "object" &&
-    raw !== null &&
-    ((typeof (raw as WanderlogTripDetailResponse).trip === "object" &&
-      (raw as WanderlogTripDetailResponse).trip !== null) ||
-      (typeof (raw as WanderlogTripDetailResponse).tripPlan === "object" &&
-        (raw as WanderlogTripDetailResponse).tripPlan !== null))
-  );
+  return isRecord(raw) && (isRecord(raw.trip) || isRecord(raw.tripPlan));
 }
