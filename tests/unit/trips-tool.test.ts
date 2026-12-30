@@ -14,7 +14,6 @@ import {
   formatTripForwardingEmailResult,
   formatTripListResult,
   formatTripUrlResult,
-  registerTripTools,
 } from "../../src/tools/trips.js";
 import type {
   CreatedTrip,
@@ -23,6 +22,7 @@ import type {
   TripDetail,
   TripSummary,
 } from "../../src/wanderlog/types.js";
+import { registerTools } from "../helpers/tools.js";
 
 describe("formatTripListResult", () => {
   it("formats trip summaries as readable text and structured content", () => {
@@ -384,120 +384,12 @@ describe("formatDraftExportResult", () => {
 describe("registerTripTools", () => {
   it("routes add-place through the live client", async () => {
     let addedPlace: unknown = null;
-    let createdDraft: unknown = null;
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
+    const { handlers } = registerTools({
+      addPlace: async (input) => {
+        addedPlace = input;
+        return { tripId: "trip-key", message: "Added place." };
       },
-    };
-
-    registerTripTools(
-      server as never,
-      {
-        addChecklist: async () => ({
-          tripId: "trip-key",
-          message: "Added checklist.",
-        }),
-        addExpense: async () => ({
-          tripId: "trip-key",
-          message: "Added expense.",
-        }),
-        addHotel: async () => ({
-          tripId: "trip-key",
-          message: "Added hotel.",
-        }),
-        addNote: async () => ({
-          tripId: "trip-key",
-          message: "Added note.",
-        }),
-        addPlace: async (input) => {
-          addedPlace = input;
-          return { tripId: "trip-key", message: "Added place." };
-        },
-        deleteSection: async () => ({
-          tripId: "trip-key",
-          message: "Deleted section.",
-        }),
-        addSection: async () => ({
-          tripId: "trip-key",
-          message: "Added section.",
-        }),
-        annotatePlace: async () => ({
-          tripId: "trip-key",
-          message: "Updated place.",
-        }),
-        createTrip: async () => ({
-          id: "trip-key",
-          numericId: 1,
-          title: "Trip",
-          destination: "Vietnam",
-          startDate: "2026-06-01",
-          endDate: "2026-06-02",
-          url: "https://wanderlog.com/view/trip-key",
-        }),
-        editExpense: async () => ({
-          tripId: "trip-key",
-          message: "Updated expense.",
-        }),
-        editNote: async () => ({
-          tripId: "trip-key",
-          message: "Updated note.",
-        }),
-        getGuide: async () => null,
-        getTrip: async () => null,
-        listExpenses: async () => [],
-        listTrips: async () => [],
-        renameDay: async () => ({
-          tripId: "trip-key",
-          message: "Renamed day.",
-        }),
-        removeExpense: async () => ({
-          tripId: "trip-key",
-          message: "Removed expense.",
-        }),
-        removeNote: async () => ({
-          tripId: "trip-key",
-          message: "Removed note.",
-        }),
-        removePlace: async () => ({
-          tripId: "trip-key",
-          message: "Removed place.",
-        }),
-        searchGuides: async () => ({
-          geo: { id: 1, name: "Vietnam", country: null },
-          guides: [],
-        }),
-        searchPlaces: async () => [],
-        updateSection: async () => ({
-          tripId: "trip-key",
-          message: "Renamed section.",
-        }),
-        updateTripDates: async () => ({
-          tripId: "trip-key",
-          message: "Updated trip dates.",
-        }),
-      },
-      {
-        create: async (input) => {
-          createdDraft = input;
-          return {
-            ...input,
-            draftId: "draft-1",
-            createdAt: "2026-07-04T00:00:00.000Z",
-            updatedAt: "2026-07-04T00:00:00.000Z",
-          };
-        },
-        list: async () => [],
-        update: async () => sampleDraft,
-        delete: async () => sampleDraft,
-        exportTrip: async () => "Local Wanderlog drafts for trip trip-key",
-      },
-    );
+    });
 
     const result = await handlers.get("wanderlog_add_place")?.({
       tripId: "trip-key",
@@ -512,7 +404,6 @@ describe("registerTripTools", () => {
       day: "day 1",
       note: "Pick up bento.",
     });
-    expect(createdDraft).toBeNull();
     expect(result).toMatchObject({
       structuredContent: {
         result: { tripId: "trip-key", message: "Added place." },
@@ -522,120 +413,12 @@ describe("registerTripTools", () => {
 
   it("routes add-note through the live client", async () => {
     let addedNote: unknown = null;
-    let createdDraft: unknown = null;
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
+    const { handlers } = registerTools({
+      addNote: async (input) => {
+        addedNote = input;
+        return { tripId: "trip-key", message: "Added note." };
       },
-    };
-
-    registerTripTools(
-      server as never,
-      {
-        addChecklist: async () => ({
-          tripId: "trip-key",
-          message: "Added checklist.",
-        }),
-        addExpense: async () => ({
-          tripId: "trip-key",
-          message: "Added expense.",
-        }),
-        addHotel: async () => ({
-          tripId: "trip-key",
-          message: "Added hotel.",
-        }),
-        addNote: async (input) => {
-          addedNote = input;
-          return { tripId: "trip-key", message: "Added note." };
-        },
-        deleteSection: async () => ({
-          tripId: "trip-key",
-          message: "Deleted section.",
-        }),
-        addPlace: async () => ({
-          tripId: "trip-key",
-          message: "Added place.",
-        }),
-        addSection: async () => ({
-          tripId: "trip-key",
-          message: "Added section.",
-        }),
-        annotatePlace: async () => ({
-          tripId: "trip-key",
-          message: "Updated place.",
-        }),
-        createTrip: async () => ({
-          id: "trip-key",
-          numericId: 1,
-          title: "Trip",
-          destination: "Vietnam",
-          startDate: "2026-06-01",
-          endDate: "2026-06-02",
-          url: "https://wanderlog.com/view/trip-key",
-        }),
-        editExpense: async () => ({
-          tripId: "trip-key",
-          message: "Updated expense.",
-        }),
-        editNote: async () => ({
-          tripId: "trip-key",
-          message: "Updated note.",
-        }),
-        getGuide: async () => null,
-        getTrip: async () => null,
-        listExpenses: async () => [],
-        listTrips: async () => [],
-        renameDay: async () => ({
-          tripId: "trip-key",
-          message: "Renamed day.",
-        }),
-        removeExpense: async () => ({
-          tripId: "trip-key",
-          message: "Removed expense.",
-        }),
-        removeNote: async () => ({
-          tripId: "trip-key",
-          message: "Removed note.",
-        }),
-        removePlace: async () => ({
-          tripId: "trip-key",
-          message: "Removed place.",
-        }),
-        searchGuides: async () => ({
-          geo: { id: 1, name: "Vietnam", country: null },
-          guides: [],
-        }),
-        searchPlaces: async () => [],
-        updateSection: async () => ({
-          tripId: "trip-key",
-          message: "Renamed section.",
-        }),
-        updateTripDates: async () => ({
-          tripId: "trip-key",
-          message: "Updated trip dates.",
-        }),
-      },
-      {
-        create: async (input) => {
-          createdDraft = input;
-          return {
-            ...input,
-            draftId: "draft-1",
-            createdAt: "2026-07-04T00:00:00.000Z",
-            updatedAt: "2026-07-04T00:00:00.000Z",
-          };
-        },
-        list: async () => [],
-        update: async () => sampleDraft,
-        delete: async () => sampleDraft,
-        exportTrip: async () => "Local Wanderlog drafts for trip trip-key",
-      },
-    );
+    });
 
     const result = await handlers.get("wanderlog_add_note")?.({
       tripId: "trip-key",
@@ -648,7 +431,6 @@ describe("registerTripTools", () => {
       text: "Book train seats.",
       day: "day 1",
     });
-    expect(createdDraft).toBeNull();
     expect(result).toMatchObject({
       structuredContent: {
         result: { tripId: "trip-key", message: "Added note." },
@@ -659,119 +441,12 @@ describe("registerTripTools", () => {
   it("passes the optional guide day filter to the client", async () => {
     let guideRequest: { guideKey: string; options?: { day?: number } } | null =
       null;
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
+    const { handlers } = registerTools({
+      getGuide: async (guideKey, options) => {
+        guideRequest = { guideKey, options };
+        return null;
       },
-    };
-
-    registerTripTools(
-      server as never,
-      {
-        addChecklist: async () => ({
-          tripId: "trip-key",
-          message: "Added checklist.",
-        }),
-        addExpense: async () => ({
-          tripId: "trip-key",
-          message: "Added expense.",
-        }),
-        addHotel: async () => ({
-          tripId: "trip-key",
-          message: "Added hotel.",
-        }),
-        addNote: async () => ({
-          tripId: "trip-key",
-          message: "Added note.",
-        }),
-        addPlace: async () => ({
-          tripId: "trip-key",
-          message: "Added place.",
-        }),
-        addSection: async () => ({
-          tripId: "trip-key",
-          message: "Added section.",
-        }),
-        annotatePlace: async () => ({
-          tripId: "trip-key",
-          message: "Updated place.",
-        }),
-        createTrip: async () => ({
-          id: "trip-key",
-          numericId: 1,
-          title: "Trip",
-          destination: "Vietnam",
-          startDate: "2026-06-01",
-          endDate: "2026-06-02",
-          url: "https://wanderlog.com/view/trip-key",
-        }),
-        editExpense: async () => ({
-          tripId: "trip-key",
-          message: "Updated expense.",
-        }),
-        editNote: async () => ({
-          tripId: "trip-key",
-          message: "Updated note.",
-        }),
-        deleteSection: async () => ({
-          tripId: "trip-key",
-          message: "Deleted section.",
-        }),
-        getGuide: async (guideKey, options) => {
-          guideRequest = { guideKey, options };
-          return null;
-        },
-        getTrip: async () => null,
-        listExpenses: async () => [],
-        listTrips: async () => [],
-        renameDay: async () => ({
-          tripId: "trip-key",
-          message: "Renamed day.",
-        }),
-        removeExpense: async () => ({
-          tripId: "trip-key",
-          message: "Removed expense.",
-        }),
-        removeNote: async () => ({
-          tripId: "trip-key",
-          message: "Removed note.",
-        }),
-        removePlace: async () => ({
-          tripId: "trip-key",
-          message: "Removed place.",
-        }),
-        searchGuides: async () => ({
-          geo: { id: 1, name: "Vietnam", country: null },
-          guides: [],
-        }),
-        searchPlaces: async () => [],
-        updateSection: async () => ({
-          tripId: "trip-key",
-          message: "Renamed section.",
-        }),
-        updateTripDates: async () => ({
-          tripId: "trip-key",
-          message: "Updated trip dates.",
-        }),
-      },
-      {
-        create: async (input) => ({
-          ...input,
-          draftId: "draft-1",
-          createdAt: "2026-07-04T00:00:00.000Z",
-          updatedAt: "2026-07-04T00:00:00.000Z",
-        }),
-        list: async () => [],
-        update: async () => sampleDraft,
-        delete: async () => sampleDraft,
-        exportTrip: async () => "Local Wanderlog drafts for trip trip-key",
-      },
-    );
+    });
 
     await handlers.get("wanderlog_get_guide")?.({
       guideKey: "guide-key",
@@ -786,120 +461,12 @@ describe("registerTripTools", () => {
 
   it("routes add-hotel through the live client", async () => {
     let addedHotel: unknown = null;
-    let createdDraft: unknown = null;
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
+    const { handlers } = registerTools({
+      addHotel: async (input) => {
+        addedHotel = input;
+        return { tripId: "trip-key", message: "Added hotel." };
       },
-    };
-
-    registerTripTools(
-      server as never,
-      {
-        addChecklist: async () => ({
-          tripId: "trip-key",
-          message: "Added checklist.",
-        }),
-        addExpense: async () => ({
-          tripId: "trip-key",
-          message: "Added expense.",
-        }),
-        addHotel: async (input) => {
-          addedHotel = input;
-          return { tripId: "trip-key", message: "Added hotel." };
-        },
-        deleteSection: async () => ({
-          tripId: "trip-key",
-          message: "Deleted section.",
-        }),
-        addNote: async () => ({
-          tripId: "trip-key",
-          message: "Added note.",
-        }),
-        addPlace: async () => ({
-          tripId: "trip-key",
-          message: "Added place.",
-        }),
-        addSection: async () => ({
-          tripId: "trip-key",
-          message: "Added section.",
-        }),
-        annotatePlace: async () => ({
-          tripId: "trip-key",
-          message: "Updated place.",
-        }),
-        createTrip: async () => ({
-          id: "trip-key",
-          numericId: 1,
-          title: "Trip",
-          destination: "Tokyo",
-          startDate: "2026-04-01",
-          endDate: "2026-04-05",
-          url: "https://wanderlog.com/view/trip-key",
-        }),
-        editExpense: async () => ({
-          tripId: "trip-key",
-          message: "Updated expense.",
-        }),
-        editNote: async () => ({
-          tripId: "trip-key",
-          message: "Updated note.",
-        }),
-        getGuide: async () => null,
-        getTrip: async () => null,
-        listExpenses: async () => [],
-        listTrips: async () => [],
-        renameDay: async () => ({
-          tripId: "trip-key",
-          message: "Renamed day.",
-        }),
-        removeExpense: async () => ({
-          tripId: "trip-key",
-          message: "Removed expense.",
-        }),
-        removeNote: async () => ({
-          tripId: "trip-key",
-          message: "Removed note.",
-        }),
-        removePlace: async () => ({
-          tripId: "trip-key",
-          message: "Removed place.",
-        }),
-        searchGuides: async () => ({
-          geo: { id: 1, name: "Tokyo", country: null },
-          guides: [],
-        }),
-        searchPlaces: async () => [],
-        updateSection: async () => ({
-          tripId: "trip-key",
-          message: "Renamed section.",
-        }),
-        updateTripDates: async () => ({
-          tripId: "trip-key",
-          message: "Updated trip dates.",
-        }),
-      },
-      {
-        create: async (input) => {
-          createdDraft = input;
-          return {
-            ...input,
-            draftId: "draft-1",
-            createdAt: "2026-07-10T00:00:00.000Z",
-            updatedAt: "2026-07-10T00:00:00.000Z",
-          };
-        },
-        list: async () => [],
-        update: async () => sampleDraft,
-        delete: async () => sampleDraft,
-        exportTrip: async () => "Local Wanderlog drafts for trip trip-key",
-      },
-    );
+    });
 
     const result = await handlers.get("wanderlog_add_hotel")?.({
       tripId: "trip-key",
@@ -914,7 +481,6 @@ describe("registerTripTools", () => {
       checkIn: "2026-04-01",
       checkOut: "2026-04-05",
     });
-    expect(createdDraft).toBeNull();
     expect(result).toMatchObject({
       structuredContent: {
         result: { tripId: "trip-key", message: "Added hotel." },

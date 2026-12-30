@@ -1,74 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { DraftItineraryStore } from "../../src/drafts/store.js";
-import type { Json0Op } from "../../src/ot/apply.js";
-import { registerTripTools } from "../../src/tools/trips.js";
-import { WanderlogClient } from "../../src/wanderlog/client.js";
-import type { TripMutationClientFactory } from "../../src/wanderlog/trip-cache.js";
-import { TripMutationCache } from "../../src/wanderlog/trip-cache.js";
-
-class FakeMutationClient {
-  readonly submitted: Json0Op[][] = [];
-
-  constructor(private snapshot: unknown) {}
-
-  async subscribe(): Promise<{ version: number; snapshot: unknown }> {
-    return { version: 1, snapshot: this.snapshot };
-  }
-
-  async submit(ops: Json0Op[]): Promise<void> {
-    this.submitted.push(ops);
-  }
-
-  close(): void {}
-}
-
-function createClient(snapshot: unknown): {
-  client: WanderlogClient;
-  mutationClient: FakeMutationClient;
-} {
-  const mutationClient = new FakeMutationClient(snapshot);
-  const factory: TripMutationClientFactory = () => mutationClient;
-  const cache = new TripMutationCache(factory);
-  const client = new WanderlogClient(
-    { wanderlogCookie: "s%3Asecret-cookie" },
-    fetch,
-    cache,
-  );
-
-  return { client, mutationClient };
-}
-
-const draftStore: DraftItineraryStore = {
-  create: async (input) => ({
-    ...input,
-    draftId: "draft-1",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  list: async () => [],
-  update: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  delete: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  exportTrip: async () => "Local Wanderlog drafts",
-};
+import { createLiveClient } from "../helpers/live-trip.js";
+import { registerTools } from "../helpers/tools.js";
 
 describe("live place annotation tools", () => {
   it("annotates one matching place with note and time ops", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -122,7 +59,7 @@ describe("live place annotation tools", () => {
 
   it("resolves a compound day reference to annotate the correct duplicate place", async () => {
     // Two sections each have a "Central Station" — compound ref disambiguates.
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Trip",
       itinerary: {
         sections: [
@@ -159,7 +96,7 @@ describe("live place annotation tools", () => {
   });
 
   it("throws a clear error when no place matches the reference", async () => {
-    const { client } = createClient({
+    const { client } = createLiveClient({
       title: "Japan Trip",
       itinerary: {
         sections: [
@@ -182,7 +119,7 @@ describe("live place annotation tools", () => {
   });
 
   it("throws a clear error listing candidates when multiple places match", async () => {
-    const { client } = createClient({
+    const { client } = createLiveClient({
       title: "Japan Trip",
       itinerary: {
         sections: [
@@ -208,24 +145,11 @@ describe("live place annotation tools", () => {
   });
 
   it("registers live note and place annotation tools without changing remaining local draft wording", async () => {
-    const { client } = createClient({
+    const { client } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: { sections: [] },
     });
-    const definitions = new Map<string, { description?: string }>();
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        definition: { description?: string },
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        definitions.set(name, definition);
-        handlers.set(name, handler);
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { handlers, definitions } = registerTools(client);
 
     expect(handlers.has("wanderlog_annotate_place")).toBe(true);
     expect(handlers.has("wanderlog_edit_note")).toBe(true);

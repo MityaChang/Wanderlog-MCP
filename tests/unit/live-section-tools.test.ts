@@ -1,73 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import type { DraftItineraryStore } from "../../src/drafts/store.js";
-import type { Json0Op } from "../../src/ot/apply.js";
-import { registerTripTools } from "../../src/tools/trips.js";
-import { WanderlogClient } from "../../src/wanderlog/client.js";
-import type { TripMutationClientFactory } from "../../src/wanderlog/trip-cache.js";
-import { TripMutationCache } from "../../src/wanderlog/trip-cache.js";
-
-class FakeMutationClient {
-  readonly submitted: Json0Op[][] = [];
-
-  constructor(private snapshot: unknown) {}
-
-  async subscribe(): Promise<{ version: number; snapshot: unknown }> {
-    return { version: 1, snapshot: this.snapshot };
-  }
-
-  async submit(ops: Json0Op[]): Promise<void> {
-    this.submitted.push(ops);
-  }
-
-  close(): void {}
-}
-
-function createClient(snapshot: unknown): {
-  client: WanderlogClient;
-  mutationClient: FakeMutationClient;
-} {
-  const mutationClient = new FakeMutationClient(snapshot);
-  const factory: TripMutationClientFactory = () => mutationClient;
-  const cache = new TripMutationCache(factory);
-  const client = new WanderlogClient(
-    { wanderlogCookie: "s%3Asecret-cookie" },
-    fetch,
-    cache,
-  );
-  return { client, mutationClient };
-}
-
-const draftStore: DraftItineraryStore = {
-  create: async (input) => ({
-    ...input,
-    draftId: "draft-1",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  list: async () => [],
-  update: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  delete: async () => ({
-    kind: "note",
-    tripId: "trip-key",
-    draftId: "draft-1",
-    text: "draft",
-    createdAt: "2026-07-04T00:00:00.000Z",
-    updatedAt: "2026-07-04T00:00:00.000Z",
-  }),
-  exportTrip: async () => "Local Wanderlog drafts",
-};
+import { createLiveClient } from "../helpers/live-trip.js";
+import { registerTools } from "../helpers/tools.js";
 
 describe("live add section tools", () => {
   it("appends a new custom section at the end when afterSection is omitted", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -106,7 +44,7 @@ describe("live add section tools", () => {
   });
 
   it("uses empty heading when heading input is omitted", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: { sections: [] },
     });
@@ -119,37 +57,11 @@ describe("live add section tools", () => {
   });
 
   it("accepts an explicit empty heading through the MCP tool", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: { sections: [] },
     });
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const definitions = new Map<
-      string,
-      {
-        inputSchema?: Record<
-          string,
-          { safeParse: (input: unknown) => unknown }
-        >;
-      }
-    >();
-    const server = {
-      registerTool: (
-        name: string,
-        definition: {
-          inputSchema?: Record<
-            string,
-            { safeParse: (input: unknown) => unknown }
-          >;
-        },
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        definitions.set(name, definition);
-        handlers.set(name, handler);
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { handlers, definitions } = registerTools(client);
 
     const headingSchema = definitions.get("wanderlog_add_section")?.inputSchema
       ?.heading;
@@ -166,7 +78,7 @@ describe("live add section tools", () => {
   });
 
   it("inserts a new section immediately after a uniquely matched section", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -199,7 +111,7 @@ describe("live add section tools", () => {
   });
 
   it("normalizes heading for afterSection match (case and hyphen/whitespace)", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -224,7 +136,7 @@ describe("live add section tools", () => {
   });
 
   it("throws a clear error and submits no operation when afterSection heading is not found", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -250,7 +162,7 @@ describe("live add section tools", () => {
   });
 
   it("throws a clear error and submits no operation when afterSection matches multiple sections", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -282,7 +194,7 @@ describe("live add section tools", () => {
   });
 
   it("registers wanderlog_add_section and routes calls to client.addSection", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -290,18 +202,7 @@ describe("live add section tools", () => {
         ],
       },
     });
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { handlers } = registerTools(client);
 
     expect(handlers.has("wanderlog_add_section")).toBe(true);
 
@@ -316,7 +217,7 @@ describe("live add section tools", () => {
 
 describe("live update section tools", () => {
   it("renames a custom section and submits one JSON0 heading replacement op", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -351,7 +252,7 @@ describe("live update section tools", () => {
   });
 
   it("clears the section heading when an explicit empty string is passed", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -379,7 +280,7 @@ describe("live update section tools", () => {
   });
 
   it("normalizes the section reference for a custom-section rename", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -408,7 +309,7 @@ describe("live update section tools", () => {
   });
 
   it("returns a no-op result without submitting when heading is unchanged", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -433,7 +334,7 @@ describe("live update section tools", () => {
   });
 
   it("rejects day-plan sections and suggests wanderlog_rename_day", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -459,7 +360,7 @@ describe("live update section tools", () => {
   });
 
   it("rejects the default place list section (places to visit) without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -485,7 +386,7 @@ describe("live update section tools", () => {
   });
 
   it("rejects the default place list section (places) without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -515,7 +416,7 @@ describe("live update section tools", () => {
     async (sectionType) => {
       const heading =
         sectionType.charAt(0).toUpperCase() + sectionType.slice(1);
-      const { client, mutationClient } = createClient({
+      const { client, mutationClient } = createLiveClient({
         title: "Japan Golden Route",
         itinerary: {
           sections: [
@@ -542,7 +443,7 @@ describe("live update section tools", () => {
   );
 
   it("rejects a missing section without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -568,7 +469,7 @@ describe("live update section tools", () => {
   });
 
   it("rejects an ambiguous section (multiple matches) without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -600,7 +501,7 @@ describe("live update section tools", () => {
   });
 
   it("registers wanderlog_update_section and routes calls to client.updateSection", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -613,18 +514,7 @@ describe("live update section tools", () => {
         ],
       },
     });
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        _definition: unknown,
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { handlers } = registerTools(client);
 
     expect(handlers.has("wanderlog_update_section")).toBe(true);
 
@@ -649,7 +539,7 @@ describe("live delete section tools", () => {
         { type: "note", text: { ops: [{ insert: "Great ramen spot\n" }] } },
       ],
     };
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -679,7 +569,7 @@ describe("live delete section tools", () => {
   });
 
   it("rejects a day-plan section without submitting any operation", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -706,7 +596,7 @@ describe("live delete section tools", () => {
   ])(
     "rejects the default place list (normalized heading %s) without submitting",
     async (_normalized, heading) => {
-      const { client, mutationClient } = createClient({
+      const { client, mutationClient } = createLiveClient({
         title: "Japan Golden Route",
         itinerary: {
           sections: [
@@ -736,7 +626,7 @@ describe("live delete section tools", () => {
     async (sectionType) => {
       const heading =
         sectionType.charAt(0).toUpperCase() + sectionType.slice(1);
-      const { client, mutationClient } = createClient({
+      const { client, mutationClient } = createLiveClient({
         title: "Japan Golden Route",
         itinerary: {
           sections: [
@@ -759,7 +649,7 @@ describe("live delete section tools", () => {
   );
 
   it("rejects a missing section without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -784,7 +674,7 @@ describe("live delete section tools", () => {
   });
 
   it("rejects an ambiguous section (multiple matches) without submitting", async () => {
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: {
         sections: [
@@ -821,31 +711,16 @@ describe("live delete section tools", () => {
       heading: "Food & Drink",
       blocks: [],
     };
-    const { client, mutationClient } = createClient({
+    const { client, mutationClient } = createLiveClient({
       title: "Japan Golden Route",
       itinerary: { sections: [customSection] },
     });
-    const handlers = new Map<string, (input: unknown) => Promise<unknown>>();
-    const annotations = new Map<string, Record<string, unknown>>();
-    const server = {
-      registerTool: (
-        name: string,
-        definition: { annotations?: Record<string, unknown> },
-        handler: (input: unknown) => Promise<unknown>,
-      ) => {
-        handlers.set(name, handler);
-        if (definition.annotations) {
-          annotations.set(name, definition.annotations);
-        }
-      },
-    };
-
-    registerTripTools(server as never, client, draftStore);
+    const { handlers, definitions } = registerTools(client);
 
     expect(handlers.has("wanderlog_delete_section")).toBe(true);
-    expect(annotations.get("wanderlog_delete_section")?.destructiveHint).toBe(
-      true,
-    );
+    expect(
+      definitions.get("wanderlog_delete_section")?.annotations?.destructiveHint,
+    ).toBe(true);
 
     await handlers.get("wanderlog_delete_section")?.({
       tripId: "trip-key",
