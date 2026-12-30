@@ -80,7 +80,7 @@ describe("live hotel tools", () => {
     ).rejects.toThrow(/checkOut.*checkIn/i);
   });
 
-  it("routes wanderlog_add_hotel through the live client without creating a draft", async () => {
+  it("routes wanderlog_add_hotel through the live client", async () => {
     let addedHotel: unknown = null;
     const { handlers } = registerTools({
       addHotel: async (input) => {

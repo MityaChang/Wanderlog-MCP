@@ -6,10 +6,8 @@ This project lets an MCP-compatible assistant connect to your local Wanderlog
 browser session and use tools for trip planning. Implemented tools list trips,
 read itineraries, create empty trips, search real places, return shareable URLs,
 search public Wanderlog guides, return shareable URLs, edit selected live
-Wanderlog itinerary fields, and add, update, delete, and manage local draft
-itinerary blocks.
-Local draft writes are stored in a user-local JSON file. Live writes use
-Wanderlog's private ShareDB transport for supported update tools only.
+Wanderlog itinerary fields. Live writes use Wanderlog's private ShareDB
+transport for supported update tools only.
 
 Wanderlog does not provide a public API for this workflow. Treat the
 `connect.sid` cookie like a password, and do not commit it to this repository.
@@ -240,8 +238,6 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_add_note`                  | Adds a practical note to one live day section.                    |
 | `wanderlog_add_hotel`                 | Adds a hotel to one live Wanderlog day section.                   |
 | `wanderlog_add_checklist`             | Adds a checklist to one live Wanderlog day section.               |
-| `wanderlog_update_draft`              | Updates an item in a local draft itinerary.                       |
-| `wanderlog_delete_draft`              | Deletes an item from a local draft itinerary.                     |
 | `wanderlog_add_expense`               | Adds an unlinked budget expense to a live Wanderlog trip.         |
 | `wanderlog_annotate_place`            | Updates an existing live place note or time.                      |
 | `wanderlog_edit_note`                 | Replaces text in one existing live note.                          |
@@ -255,12 +251,9 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_remove_expense`            | Removes one live budget expense.                                  |
 | `wanderlog_update_trip_dates`         | Updates live trip dates and day sections.                         |
 | `wanderlog_rename_day`                | Renames one live day heading.                                     |
-| `wanderlog_list_drafts`               | Lists all items currently held in the local draft store.          |
-| `wanderlog_export_drafts`             | Exports the local draft store as JSON for review or handoff.      |
 
-> **Note:** list draft, update draft, delete draft, and export draft tools
-> operate on local drafts in a user-local JSON file. Live tools use Wanderlog's
-> private ShareDB transport and should be tested on disposable trip data first.
+> **Note:** Live tools use Wanderlog's private ShareDB transport and should be
+> tested on disposable trip data first.
 
 ## Example Prompts
 
@@ -287,21 +280,7 @@ Search for museums near latitude 38.7223 and longitude -9.1393.
 ```
 
 ```text
-Add a ramen restaurant to my Tokyo draft for day 1.
-```
-
-```text
-Show me everything in my local draft.
-```
-
-```text
-Export my local draft as JSON.
-```
-
-Planned capabilities for later releases:
-
-```text
-Write every block from my local draft into Wanderlog.
+Add a ramen restaurant to my Tokyo trip for day 1.
 ```
 
 ## Troubleshooting
