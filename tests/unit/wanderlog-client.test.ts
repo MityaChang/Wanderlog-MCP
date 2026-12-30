@@ -503,4 +503,21 @@ describe("WanderlogClient", () => {
       ],
     });
   });
+
+  it("gives requests a timeout and explains when Wanderlog does not respond", async () => {
+    let signal: AbortSignal | null | undefined;
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      signal = init?.signal;
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    };
+    const client = new WanderlogClient(
+      { wanderlogCookie: "s%3Aabc.signature" },
+      fetchImpl,
+    );
+
+    await expect(client.listTrips()).rejects.toThrow(
+      "Wanderlog did not respond within 30 seconds. Check your connection and try again.",
+    );
+    expect(signal).toBeInstanceOf(AbortSignal);
+  });
 });

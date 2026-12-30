@@ -56,6 +56,8 @@ import {
 
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
 const SYSTEM_SECTION_TYPES = new Set(["hotels", "flights", "transit"]);
 
 export function getTripPath(tripId: string): string {
@@ -714,6 +716,14 @@ export class WanderlogClient {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new Error(
+          `Wanderlog did not respond within ${REQUEST_TIMEOUT_MS / 1000} seconds. Check your connection and try again.`,
+        );
+      }
+      throw error;
     });
 
     if (!response.ok) {

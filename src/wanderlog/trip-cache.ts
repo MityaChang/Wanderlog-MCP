@@ -6,7 +6,8 @@ export interface TripMutationClient {
   subscribe(): Promise<{ version: number; snapshot: unknown }>;
   submit(ops: Json0Op[]): Promise<void>;
   close(): void;
-  onRemoteOp?(listener: (ops: Json0Op[]) => void): void;
+  onRemoteOp(listener: (ops: Json0Op[]) => void): void;
+  onClose(listener: () => void): void;
 }
 
 export type TripMutationClientFactory = (tripId: string) => TripMutationClient;
@@ -34,8 +35,14 @@ export class TripMutationCache {
   async submit(tripId: string, ops: Json0Op[]): Promise<unknown> {
     return this.withSubmitQueue(tripId, async () => {
       const entry = await this.ensureEntry(tripId);
-      await entry.client.submit(ops);
-      entry.snapshot = applyJson0(entry.snapshot, ops);
+      try {
+        await entry.client.submit(ops);
+        entry.snapshot = applyJson0(entry.snapshot, ops);
+      } catch (error) {
+        // The live document may now differ from the cached copy; re-subscribe on next use.
+        this.evict(tripId, entry.client);
+        throw error;
+      }
       return entry.snapshot;
     });
   }
@@ -74,15 +81,32 @@ export class TripMutationCache {
     const entry: CacheEntry = { client, snapshot };
     this.entries.set(tripId, entry);
 
-    client.onRemoteOp?.((ops) => {
+    client.onRemoteOp((ops) => {
       const current = this.entries.get(tripId);
-      if (!current) {
+      if (current?.client !== client) {
         return;
       }
-      current.snapshot = applyJson0(current.snapshot, ops);
+      try {
+        current.snapshot = applyJson0(current.snapshot, ops);
+      } catch {
+        // Runs inside the websocket message handler, where a throw would crash the server.
+        this.evict(tripId, client);
+      }
+    });
+    client.onClose(() => {
+      if (this.entries.get(tripId)?.client === client) {
+        this.entries.delete(tripId);
+      }
     });
 
     return entry;
+  }
+
+  private evict(tripId: string, client: TripMutationClient): void {
+    if (this.entries.get(tripId)?.client === client) {
+      this.entries.delete(tripId);
+    }
+    client.close();
   }
 
   private async withSubmitQueue<T>(

@@ -7,6 +7,7 @@ import { isRecord } from "./snapshot.js";
 const COLLECTION = "tripPlans";
 const BASE_URL = "https://wanderlog.com";
 const WS_BASE_URL = "wss://wanderlog.com";
+const ACK_TIMEOUT_MS = 15_000;
 
 export interface ShareDbSocketLike {
   on(event: "open", listener: () => void): this;
@@ -60,6 +61,7 @@ export class ShareDbClient {
   private pendingSubscription: PendingSubscription | null = null;
   private pendingSubmits = new Map<number, PendingSubmit>();
   private readonly remoteOpListeners = new Set<RemoteOpListener>();
+  private readonly closeListeners = new Set<() => void>();
   private seq = 0;
   private version: number | null = null;
 
@@ -77,7 +79,24 @@ export class ShareDbClient {
     }
 
     this.subscribePromise = new Promise((resolve, reject) => {
-      this.pendingSubscription = { resolve, reject };
+      const timer = setTimeout(() => {
+        this.failAll(
+          new Error(
+            `Wanderlog did not respond to the trip subscription within ${ACK_TIMEOUT_MS / 1000} seconds. Check your connection and that WANDERLOG_COOKIE is fresh, then try again.`,
+          ),
+        );
+        this.close();
+      }, ACK_TIMEOUT_MS);
+      this.pendingSubscription = {
+        resolve: (subscription) => {
+          clearTimeout(timer);
+          resolve(subscription);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      };
       this.ensureSocket();
     });
 
@@ -99,7 +118,28 @@ export class ShareDbClient {
     this.seq = seq;
 
     await new Promise<void>((resolve, reject) => {
-      this.pendingSubmits.set(seq, { resolve, reject });
+      // Without an ack the op may or may not have landed, so the version is unknown and the socket is unusable.
+      const timer = setTimeout(() => {
+        if (!this.pendingSubmits.delete(seq)) {
+          return;
+        }
+        reject(
+          new Error(
+            `Wanderlog did not confirm the change within ${ACK_TIMEOUT_MS / 1000} seconds, so it may or may not have been applied. Check the trip with wanderlog_get_trip before retrying.`,
+          ),
+        );
+        this.close();
+      }, ACK_TIMEOUT_MS);
+      this.pendingSubmits.set(seq, {
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      });
       socket.send(
         JSON.stringify({
           a: "op",
@@ -120,6 +160,10 @@ export class ShareDbClient {
 
   onRemoteOp(listener: RemoteOpListener): void {
     this.remoteOpListeners.add(listener);
+  }
+
+  onClose(listener: () => void): void {
+    this.closeListeners.add(listener);
   }
 
   private ensureSocket(): ShareDbSocketLike {
@@ -228,6 +272,9 @@ export class ShareDbClient {
   private handleClose(): void {
     this.failAll(new Error("ShareDB socket closed."));
     this.socket = null;
+    for (const listener of this.closeListeners) {
+      listener();
+    }
   }
 
   private failAll(error: Error): void {

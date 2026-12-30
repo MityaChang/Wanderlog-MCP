@@ -16,6 +16,10 @@ export class FakeMutationClient {
   }
 
   close(): void {}
+
+  onRemoteOp(): void {}
+
+  onClose(): void {}
 }
 
 export function createLiveClient(snapshot: unknown): {
