@@ -9,6 +9,7 @@ import {
   isRecord,
   normalizeSearchText,
 } from "../snapshot.js";
+import { findDaySections } from "../itinerary.js";
 
 export type PlaceRefMatch = {
   sectionIndex: number;
@@ -207,73 +208,11 @@ function filterByDayContext(
   return candidates.filter((c) => c.sectionIndex === sectionIndex);
 }
 
-/**
- * Resolves a day context string to a section index using local conventions:
- * - ISO date "YYYY-MM-DD" → exact date match
- * - "day N" (case-insensitive) → N-th dayPlan section (1-indexed)
- * - heading text (normalized) → normalized heading match
- *
- * The context string is already normalized (dashes collapsed to spaces), so ISO
- * dates of the form "2026-04-02" arrive as "2026 04 02" and must be
- * reconstructed before comparing against section.date.
- */
 function resolveDayContextIndex(
   sections: unknown[],
   context: string,
 ): number | null {
-  const normalized = context; // context is already normalized by the caller
-
-  // Reconstruct ISO date from normalized "YYYY MM DD" or literal "YYYY-MM-DD"
-  const spacedDate = /^(\d{4}) (\d{2}) (\d{2})$/.exec(normalized);
-  const isoDate = spacedDate
-    ? `${spacedDate[1]}-${spacedDate[2]}-${spacedDate[3]}`
-    : /^\d{4}-\d{2}-\d{2}$/.test(normalized)
-      ? normalized
-      : null;
-
-  if (isoDate) {
-    for (let i = 0; i < sections.length; i++) {
-      const section = sections[i];
-      if (
-        isRecord(section) &&
-        section.mode === "dayPlan" &&
-        section.date === isoDate
-      ) {
-        return i;
-      }
-    }
-    return null;
-  }
-
-  // "day N" ordinal
-  const dayMatch = /^day (\d+)$/.exec(normalized);
-  if (dayMatch) {
-    const n = Number.parseInt(dayMatch[1]!, 10);
-    let count = 0;
-    for (let i = 0; i < sections.length; i++) {
-      const section = sections[i];
-      if (
-        isRecord(section) &&
-        section.mode === "dayPlan" &&
-        typeof section.date === "string" &&
-        section.date.length > 0
-      ) {
-        count += 1;
-        if (count === n) return i;
-      }
-    }
-    return null;
-  }
-
-  // Heading match
-  for (let i = 0; i < sections.length; i++) {
-    const section = sections[i];
-    if (!isRecord(section) || section.mode !== "dayPlan") continue;
-    const heading = typeof section.heading === "string" ? section.heading : "";
-    if (normalizeSearchText(heading) === normalized) return i;
-  }
-
-  return null;
+  return findDaySections(sections, context)[0]?.index ?? null;
 }
 
 function finalize(candidates: PlaceRefMatch[]): PlaceRefResult {

@@ -45,6 +45,7 @@ import type {
 } from "./types.js";
 import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
+import { findDaySections, listDaySections } from "./itinerary.js";
 import { TripMutationCache } from "./trip-cache.js";
 import { resolvePlaceRef } from "./resolvers/place-ref.js";
 import {
@@ -1422,29 +1423,7 @@ function findDaySection(
   snapshot: unknown,
   query: string,
 ): { index: number; section: Record<string, unknown>; date: string } {
-  const normalizedQuery = normalizeSearchText(query);
-  const dayOrdinal = parseDayOrdinal(normalizedQuery);
-  const matches: Array<{
-    index: number;
-    section: Record<string, unknown>;
-    date: string;
-  }> = [];
-
-  getItinerarySections(snapshot).forEach((section, index) => {
-    if (!isRecord(section) || section.mode !== "dayPlan") {
-      return;
-    }
-    const date = typeof section.date === "string" ? section.date : "";
-    const heading = typeof section.heading === "string" ? section.heading : "";
-    const isMatch =
-      query === date ||
-      normalizedQuery === normalizeSearchText(heading) ||
-      dayOrdinal === matches.length + 1;
-
-    if (isMatch && date) {
-      matches.push({ index, section, date });
-    }
-  });
+  const matches = findDaySections(getItinerarySections(snapshot), query);
 
   if (matches.length === 0) {
     throw new Error(`No day matching "${query}" found.`);
@@ -1460,30 +1439,11 @@ function findFirstDaySection(snapshot: unknown): {
   section: Record<string, unknown>;
   date: string;
 } {
-  const sections = getItinerarySections(snapshot);
-  const index = sections.findIndex(
-    (section) =>
-      isRecord(section) &&
-      section.mode === "dayPlan" &&
-      typeof section.date === "string",
-  );
-
-  if (index < 0) {
+  const [first] = listDaySections(getItinerarySections(snapshot));
+  if (!first) {
     throw new Error("No day sections exist for this trip.");
   }
-
-  const section = sections[index] as Record<string, unknown> & {
-    date: string;
-  };
-  return { index, section, date: section.date };
-}
-
-function parseDayOrdinal(query: string): number | null {
-  const match = /^day (\d+)$/.exec(query);
-  if (!match) {
-    return null;
-  }
-  return Number.parseInt(match[1]!, 10);
+  return first;
 }
 
 function getSectionBlocks(section: Record<string, unknown>): unknown[] {
