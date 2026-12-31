@@ -53,6 +53,27 @@ export const sectionTools = [
       formatTripMutationResult(await client.updateSection(input)),
   }),
   defineTool({
+    name: "wanderlog_reorder_section",
+    title: "Reorder Wanderlog list",
+    description:
+      "Move a custom list to a new position among the trip's custom lists. Days, \"Notes\" and \"Places to visit\" keep their places.",
+    input: {
+      tripId: tripKey,
+      section: z
+        .string()
+        .min(1)
+        .describe("Heading of the custom list to move."),
+      position: z
+        .number()
+        .int()
+        .positive()
+        .describe("New position among the custom lists, starting at 1."),
+    },
+    annotations: writeHints({ idempotent: true }),
+    run: async (client, input) =>
+      formatTripMutationResult(await client.reorderSection(input)),
+  }),
+  defineTool({
     name: "wanderlog_delete_section",
     title: "Delete Wanderlog section",
     description:

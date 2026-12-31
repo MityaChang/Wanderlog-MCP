@@ -244,9 +244,11 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_add_expense`               | Adds an expense you paid, optionally linked to a place.           |
 | `wanderlog_annotate_place`            | Updates an existing live place note or time.                      |
 | `wanderlog_edit_note`                 | Replaces text in one existing live note.                          |
+| `wanderlog_move_place`                | Moves a place to another day or list, or reorders it.             |
 | `wanderlog_remove_item`               | Removes one place, hotel, note or checklist by reference.         |
 | `wanderlog_add_section`               | Adds a new custom section to a live Wanderlog trip itinerary.     |
 | `wanderlog_update_section`            | Renames the heading of a custom section in a live Wanderlog trip. |
+| `wanderlog_reorder_section`           | Moves a custom list to a new position.                            |
 | `wanderlog_delete_section`            | Permanently deletes a custom section and all its blocks.          |
 | `wanderlog_list_expenses`             | Lists expenses with totals by category and budget left.           |
 | `wanderlog_edit_expense`              | Edits one live budget expense.                                    |

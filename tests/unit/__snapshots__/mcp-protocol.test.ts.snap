@@ -892,6 +892,58 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Move a place to another day or list, or to a new position within its current one. Accepts the same place references as wanderlog_remove_item.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "place": {
+          "description": "Place to move, e.g. "Louvre" or "2nd Louvre on day 2".",
+          "minLength": 1,
+          "type": "string",
+        },
+        "position": {
+          "description": "Position in the target, starting at 1. Defaults to the end.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "targetDay": {
+          "description": "Day to move to, e.g. "day 3" or a date. Omit to stay in the current day or list.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "targetSection": {
+          "description": "List to move to, by heading. Use either targetDay or targetSection.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "place",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_move_place",
+    "title": "Move Wanderlog place",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
       "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": true,
@@ -1026,6 +1078,49 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_rename_day",
     "title": "Rename Wanderlog day",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Move a custom list to a new position among the trip's custom lists. Days, "Notes" and "Places to visit" keep their places.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "position": {
+          "description": "New position among the custom lists, starting at 1.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "section": {
+          "description": "Heading of the custom list to move.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "section",
+        "position",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_reorder_section",
+    "title": "Reorder Wanderlog list",
   },
   {
     "_meta": undefined,

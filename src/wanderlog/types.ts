@@ -256,6 +256,20 @@ export interface EditNoteInput {
   newText: string;
 }
 
+export interface MovePlaceInput {
+  tripId: string;
+  place: string;
+  targetDay?: string;
+  targetSection?: string;
+  position?: number;
+}
+
+export interface ReorderSectionInput {
+  tripId: string;
+  section: string;
+  position: number;
+}
+
 export const REMOVABLE_KINDS = ["place", "note", "checklist"] as const;
 
 export interface RemoveItemInput {
