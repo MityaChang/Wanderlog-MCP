@@ -46,6 +46,7 @@ import type {
   TripItem,
   TripMutationResult,
   TripSummary,
+  UpdateChecklistInput,
   UpdateSectionInput,
   UpdateTripDatesInput,
   WanderlogCreateTripResponse,
@@ -57,6 +58,7 @@ import type {
 } from "./types.js";
 import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
+import { findChecklist, planChecklistUpdate } from "./checklist.js";
 import { findDaySections, listDaySections } from "./itinerary.js";
 import {
   buildDateTime,
@@ -667,6 +669,45 @@ export class WanderlogClient {
         result: {
           tripId: input.tripId,
           message: `Added checklist to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async updateChecklist(
+    input: UpdateChecklistInput,
+  ): Promise<TripMutationResult> {
+    const { check, uncheck, add, remove, title } = input;
+    if (
+      [check, uncheck, add, remove].every((list) => !list?.length) &&
+      title === undefined
+    ) {
+      throw new Error(
+        "Nothing to change. Pass check, uncheck, add, remove or title.",
+      );
+    }
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const match = findChecklist(sections, input.checklist, sectionLabel);
+      const plan = planChecklistUpdate(
+        [
+          "itinerary",
+          "sections",
+          match.sectionIndex,
+          "blocks",
+          match.blockIndex,
+        ],
+        match.block,
+        input,
+        createMutationId,
+      );
+      const changes = plan.summary ? `: ${plan.summary}` : "";
+      return {
+        ops: plan.ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated checklist "${plan.title}" in ${getSnapshotTitle(snapshot)}${changes}.`,
         },
       };
     });

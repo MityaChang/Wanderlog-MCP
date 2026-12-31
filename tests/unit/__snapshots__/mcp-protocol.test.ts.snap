@@ -1733,6 +1733,81 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     "_meta": undefined,
     "annotations": {
       "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Tick, untick, add, remove or rename items in an existing checklist, in one change. Items match their text; an exact match wins over a partial one.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "description": "New items, added unticked at the end.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "check": {
+          "description": "Items to tick.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "checklist": {
+          "description": "Checklist title. Optional when the trip has one checklist.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "remove": {
+          "description": "Items to delete.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "title": {
+          "description": "New checklist title.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "uncheck": {
+          "description": "Items to untick.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_update_checklist",
+    "title": "Update Wanderlog checklist",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true,
       "readOnlyHint": false,

@@ -310,6 +310,16 @@ export interface AddHotelInput {
   checkOut: string;
 }
 
+export interface UpdateChecklistInput {
+  tripId: string;
+  checklist?: string;
+  check?: string[];
+  uncheck?: string[];
+  add?: string[];
+  remove?: string[];
+  title?: string;
+}
+
 export interface AddChecklistInput {
   tripId: string;
   items: string[];

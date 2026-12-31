@@ -13,6 +13,9 @@ import {
 } from "./define.js";
 import { formatTripMutationResult } from "./format.js";
 
+const checklistItems = (description: string) =>
+  z.array(z.string().min(1)).min(1).optional().describe(description);
+
 export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_place",
@@ -109,6 +112,28 @@ export const itineraryTools = [
     annotations: writeHints(),
     run: async (client, input) =>
       formatTripMutationResult(await client.addChecklist(input)),
+  }),
+  defineTool({
+    name: "wanderlog_update_checklist",
+    title: "Update Wanderlog checklist",
+    description:
+      "Tick, untick, add, remove or rename items in an existing checklist, in one change. Items match their text; an exact match wins over a partial one.",
+    input: {
+      tripId: tripKey,
+      checklist: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Checklist title. Optional when the trip has one checklist."),
+      check: checklistItems("Items to tick."),
+      uncheck: checklistItems("Items to untick."),
+      add: checklistItems("New items, added unticked at the end."),
+      remove: checklistItems("Items to delete."),
+      title: z.string().min(1).optional().describe("New checklist title."),
+    },
+    annotations: writeHints({ destructive: true }),
+    run: async (client, input) =>
+      formatTripMutationResult(await client.updateChecklist(input)),
   }),
   defineTool({
     name: "wanderlog_annotate_place",
