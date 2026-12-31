@@ -1,6 +1,6 @@
 {
   "name": "wanderlog-itinerary-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local MCP server for planning Wanderlog itineraries through conversation",
   "type": "module",
   "bin": {

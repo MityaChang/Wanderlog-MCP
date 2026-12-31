@@ -9,7 +9,7 @@ export function createServer(client?: TripClient): McpServer {
   const server = new McpServer(
     {
       name: "wanderlog-itinerary-mcp",
-      version: "0.1.0",
+      version: "0.2.0",
     },
     {
       instructions: WANDERLOG_SERVER_INSTRUCTIONS,
