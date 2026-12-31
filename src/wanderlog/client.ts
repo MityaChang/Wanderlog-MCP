@@ -7,6 +7,7 @@ import type {
   AddSectionInput,
   AnnotatePlaceInput,
   CreatedTrip,
+  DayRoute,
   CreateTripInput,
   DeleteSectionInput,
   EditExpenseInput,
@@ -108,6 +109,59 @@ export class WanderlogClient {
       await this.request("GET", getTripPath(tripId)),
       options,
     );
+  }
+
+  async getDayRoute(tripId: string, day: number): Promise<DayRoute> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    const trip = isTripDetailResponse(raw) ? raw.tripPlan : null;
+    const daySection = listDaySections(getItinerarySections(trip))[day - 1];
+    if (!daySection) {
+      throw new Error(
+        `This trip has no day ${day}. Use wanderlog_get_trip to see its days.`,
+      );
+    }
+
+    const stops = getSectionBlocks(daySection.section).flatMap((block) =>
+      isRecord(block) && block.type === "place" && isRecord(block.place)
+        ? [block.place]
+        : [],
+    );
+    const distances =
+      isRecord(raw) &&
+      isRecord(raw.resources) &&
+      isRecord(raw.resources.distancesBetweenPlaces)
+        ? Object.values(raw.resources.distancesBetweenPlaces).filter(isRecord)
+        : [];
+
+    return {
+      day,
+      date: daySection.date,
+      title: getHeading(daySection.section) || null,
+      stops: stops.map((place) => String(place.name)),
+      legs: stops.slice(1).map((to, index) => {
+        const from = stops[index]!;
+        return {
+          from: String(from.name),
+          to: String(to.name),
+          travel: distances.flatMap((entry) =>
+            entry.fromPlaceId === from.place_id &&
+            entry.toPlaceId === to.place_id &&
+            isRecord(entry.route) &&
+            isRecord(entry.route.duration) &&
+            isRecord(entry.route.distance)
+              ? [
+                  {
+                    mode: String(entry.travelMode),
+                    duration: String(entry.route.duration.text),
+                    distance: String(entry.route.distance.text),
+                  },
+                ]
+              : [],
+          ),
+          directionsUrl: buildDirectionsUrl(from, to),
+        };
+      }),
+    };
   }
 
   async createTrip(input: CreateTripInput): Promise<CreatedTrip> {
@@ -1054,6 +1108,32 @@ function formatTripDestination(raw: unknown): string | null {
   return typeof geo.countryName === "string"
     ? `${geo.name}, ${geo.countryName}`
     : geo.name;
+}
+
+// Google Maps URLs API: https://developers.google.com/maps/documentation/urls/get-started
+function buildDirectionsUrl(
+  from: Record<string, unknown>,
+  to: Record<string, unknown>,
+): string {
+  const url = new URL("https://www.google.com/maps/dir/");
+  url.searchParams.set("api", "1");
+  for (const [prefix, place] of [
+    ["origin", from],
+    ["destination", to],
+  ] as const) {
+    const location =
+      isRecord(place.geometry) && isRecord(place.geometry.location)
+        ? place.geometry.location
+        : null;
+    url.searchParams.set(
+      prefix,
+      location ? `${location.lat},${location.lng}` : String(place.name),
+    );
+    if (typeof place.place_id === "string") {
+      url.searchParams.set(`${prefix}_place_id`, place.place_id);
+    }
+  }
+  return url.toString();
 }
 
 function getHeading(section: Record<string, unknown>): string {

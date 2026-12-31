@@ -2,6 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 import type {
   CreatedTrip,
+  DayRoute,
   GuideSearchResult,
   PlaceDetails,
   PlaceSearchResult,
@@ -224,6 +225,32 @@ export function formatTripListResult(trips: TripSummary[]): CallToolResult {
       },
     ],
     structuredContent: { trips },
+  };
+}
+
+export function formatDayRouteResult(route: DayRoute): CallToolResult {
+  const heading = [`Day ${route.day}`, route.title, route.date]
+    .filter(Boolean)
+    .join(" - ");
+  const lines = [
+    route.stops.length > 0
+      ? `${heading}: ${route.stops.join(" → ")}`
+      : `${heading}: no places yet.`,
+    ...route.legs.flatMap((leg, index) => [
+      `${index + 1}. ${leg.from} → ${leg.to}: ${
+        leg.travel.length > 0
+          ? leg.travel
+              .map((t) => `${t.duration} ${t.mode} (${t.distance})`)
+              .join("; ")
+          : "no travel time from Wanderlog"
+      }`,
+      `   ${leg.directionsUrl}`,
+    ]),
+  ];
+
+  return {
+    content: [{ type: "text", text: lines.join("\n") }],
+    structuredContent: { route },
   };
 }
 
