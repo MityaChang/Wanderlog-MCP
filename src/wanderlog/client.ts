@@ -251,9 +251,7 @@ export class WanderlogClient {
       input.placeId,
     );
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = input.day
-        ? findDaySection(snapshot, input.day)
-        : findFirstDaySection(snapshot);
+      const match = findBlockTarget(snapshot, input);
       const blocks = getSectionBlocks(match.section);
       const placeBlock = createPlaceBlock(place, author, input);
 
@@ -268,7 +266,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added ${describePlace(place.data)} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added ${describePlace(place.data)} to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -277,9 +275,7 @@ export class WanderlogClient {
   async addNote(input: AddNoteInput): Promise<TripMutationResult> {
     const author = await this.getAuthor();
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = input.day
-        ? findDaySection(snapshot, input.day)
-        : findFirstDaySection(snapshot);
+      const match = findBlockTarget(snapshot, input);
       const blocks = getSectionBlocks(match.section);
       const noteBlock = createNoteBlock(input.text, author);
 
@@ -294,7 +290,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added note to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added note to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -314,7 +310,7 @@ export class WanderlogClient {
       input.placeId,
     );
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = findFirstDaySection(snapshot);
+      const match = findBlockTarget(snapshot, {});
       const blocks = getSectionBlocks(match.section);
 
       const ops: Json0Op[] = [
@@ -336,7 +332,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added ${describePlace(place.data)} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added ${describePlace(place.data)} to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -384,9 +380,7 @@ export class WanderlogClient {
   async addChecklist(input: AddChecklistInput): Promise<TripMutationResult> {
     const author = await this.getAuthor();
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = input.day
-        ? findDaySection(snapshot, input.day)
-        : findFirstDaySection(snapshot);
+      const match = findBlockTarget(snapshot, input);
       const blocks = getSectionBlocks(match.section);
       const checklistBlock = createChecklistBlock(
         input.items,
@@ -405,7 +399,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added checklist to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added checklist to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -1922,6 +1916,32 @@ function findFirstDaySection(snapshot: unknown): {
     throw new Error("No day sections exist for this trip.");
   }
   return first;
+}
+
+function findBlockTarget(
+  snapshot: unknown,
+  input: { day?: string; section?: string },
+): { index: number; section: Record<string, unknown>; label: string } {
+  if (input.day !== undefined && input.section !== undefined) {
+    throw new Error("Pass either day or section, not both.");
+  }
+  if (input.section === undefined) {
+    const day = input.day
+      ? findDaySection(snapshot, input.day)
+      : findFirstDaySection(snapshot);
+    return { ...day, label: `day ${day.date}` };
+  }
+
+  const sections = getItinerarySections(snapshot);
+  const index = findSectionByNormalizedHeading(sections, input.section);
+  const section = sections[index] as Record<string, unknown>;
+  const heading = typeof section.heading === "string" ? section.heading : "";
+  if (section.type === "textOnly") {
+    throw new Error(
+      `The "${heading}" section holds free text only. Add to a day or another list instead.`,
+    );
+  }
+  return { index, section, label: `"${heading || "(untitled)"}"` };
 }
 
 function getSectionBlocks(section: Record<string, unknown>): unknown[] {

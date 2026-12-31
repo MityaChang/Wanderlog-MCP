@@ -10,7 +10,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a checklist to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
+    "description": "Add a checklist to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -31,6 +31,11 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           },
           "minItems": 1,
           "type": "array",
+        },
+        "section": {
+          "description": "Add to this list instead of a day, by heading, e.g. "Places to visit". Use either day or section.",
+          "minLength": 1,
+          "type": "string",
         },
         "title": {
           "description": "Optional checklist title.",
@@ -190,7 +195,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a practical note to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
+    "description": "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -200,6 +205,11 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "properties": {
         "day": {
           "description": "Optional day, date, or ISO date.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "section": {
+          "description": "Add to this list instead of a day, by heading, e.g. "Places to visit". Use either day or section.",
           "minLength": 1,
           "type": "string",
         },
@@ -231,7 +241,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a real place (with address, map pin and photos) to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading. The result names the place that was matched.",
+    "description": "Add a real place (with address, map pin and photos) to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead. The result names the place that was matched.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -261,6 +271,11 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
         },
         "placeId": {
           "description": "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "section": {
+          "description": "Add to this list instead of a day, by heading, e.g. "Places to visit". Use either day or section.",
           "minLength": 1,
           "type": "string",
         },
