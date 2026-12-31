@@ -236,6 +236,7 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_create_trip`               | Creates an empty trip from destination and dates.                 |
 | `wanderlog_search_places`             | Finds real places near a latitude and longitude.                  |
 | `wanderlog_get_place_details`         | Returns address, rating, opening hours, website and phone.        |
+| `wanderlog_search_hotels`             | Compares hotel prices, ratings and cancellation for dates.        |
 | `wanderlog_add_place`                 | Adds a real place (address, map pin, photos) to a day.            |
 | `wanderlog_add_note`                  | Adds a practical note to one live day section.                    |
 | `wanderlog_add_hotel`                 | Adds a real hotel with check-in and check-out dates.              |

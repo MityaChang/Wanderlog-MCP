@@ -15,6 +15,8 @@ import type {
   EditNoteInput,
   RemovePlaceInput,
   GuideSearchResult,
+  HotelOffer,
+  HotelSearchResult,
   ListExpensesInput,
   PlaceDetails,
   PlaceSearchResult,
@@ -28,6 +30,7 @@ import type {
   RemoveNoteInput,
   SetBudgetInput,
   SearchGuidesInput,
+  SearchHotelsInput,
   SearchPlacesInput,
   TripDetail,
   TripExpense,
@@ -251,6 +254,71 @@ export class WanderlogClient {
           "Untitled place",
         description: place.structured_formatting?.secondary_text ?? null,
       }));
+  }
+
+  async searchHotels(input: SearchHotelsInput): Promise<HotelSearchResult> {
+    if (input.checkOut <= input.checkIn) {
+      throw new Error(
+        `checkOut (${input.checkOut}) must be after checkIn (${input.checkIn}).`,
+      );
+    }
+    const geo = mapGeos(
+      await this.request(
+        "GET",
+        `/api/geo/autocomplete/${encodeURIComponent(input.destination)}`,
+      ),
+    ).sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0];
+    if (!geo?.bounds) {
+      throw new Error(
+        `No Wanderlog destination found for ${input.destination}.`,
+      );
+    }
+
+    // No currency field: setting one changes the account's session currency.
+    const raw = await this.request("POST", "/api/lodging/searchLodgings", {
+      geoId: geo.id,
+      bounds: geo.bounds,
+      dates: { startDate: input.checkIn, endDate: input.checkOut },
+      guests: {
+        adultCount: input.adults ?? 2,
+        roomCount: input.rooms ?? 1,
+        childrenAges: [],
+      },
+      sortBy: input.sortBy ?? "ratings",
+      filters: {
+        priceRange: null,
+        hotelClasses: null,
+        minGuestRating: null,
+        propertyTypes: { lodgingTypes: null, accommodationTypes: null },
+        hotelOrVacationRental: "both",
+        amenities: null,
+        minBedsInRoom: null,
+        propertyName: "",
+        vacationRentalFilters: { amenities: [] },
+      },
+      sources: ["airbnb", "expedia", "google", "kayak"],
+    });
+    const data = isRecord(raw) && isRecord(raw.data) ? raw.data : {};
+    const offers = Array.isArray(data.offers) ? data.offers : [];
+
+    return {
+      destination: formatGeoLabel(geo),
+      complete: data.isComplete !== false,
+      hotels: offers
+        .flatMap((offer) => {
+          const hotel = mapHotelOffer(offer);
+          return hotel ? [hotel] : [];
+        })
+        .filter(
+          (hotel) =>
+            (input.maxNightlyPrice === undefined ||
+              hotel.nightlyPrice <= input.maxNightlyPrice) &&
+            (input.minRating === undefined ||
+              (hotel.rating ?? 0) >= input.minRating) &&
+            (!input.freeCancellationOnly || hotel.freeCancellation),
+        )
+        .slice(0, input.limit ?? 10),
+    };
   }
 
   async searchGuides(input: SearchGuidesInput): Promise<GuideSearchResult> {
@@ -1261,6 +1329,50 @@ function mapGuideSearchResult(
         editedAt: guide.editedAt ?? null,
         url: `https://wanderlog.com/view/${guide.key}`,
       })),
+  };
+}
+
+function mapHotelOffer(offer: unknown): HotelOffer | null {
+  const price =
+    isRecord(offer) && isRecord(offer.priceRate) ? offer.priceRate : null;
+  const lodging =
+    isRecord(offer) && isRecord(offer.lodging) ? offer.lodging : null;
+  const nightlyPrice = price?.amount;
+  const name = lodging?.name;
+  if (
+    !price ||
+    !lodging ||
+    typeof nightlyPrice !== "number" ||
+    typeof name !== "string"
+  ) {
+    return null;
+  }
+  const rating = isRecord(lodging.rating) ? lodging.rating : null;
+  const total = isRecord(price.total) ? price.total.amount : null;
+  const location = isRecord(lodging.location) ? lodging.location : null;
+  return {
+    name,
+    hotelClass:
+      typeof lodging.hotelClass === "number" ? lodging.hotelClass : null,
+    rating: typeof rating?.value === "number" ? rating.value : null,
+    ratingSource: typeof rating?.source === "string" ? rating.source : null,
+    ratingCount:
+      typeof lodging.ratingCount === "number" ? lodging.ratingCount : null,
+    nightlyPrice,
+    totalPrice: typeof total === "number" ? total : null,
+    currency: typeof price.currencyCode === "string" ? price.currencyCode : "",
+    freeCancellation: price.hasFreeCancellation === true,
+    source:
+      isRecord(offer) && typeof offer.source === "string" ? offer.source : null,
+    bookingUrl:
+      typeof price.bookingUrl === "string"
+        ? new URL(price.bookingUrl, "https://wanderlog.com").href
+        : null,
+    location:
+      typeof location?.latitude === "number" &&
+      typeof location.longitude === "number"
+        ? { lat: location.latitude, lng: location.longitude }
+        : null,
   };
 }
 

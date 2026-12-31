@@ -13,6 +13,47 @@ export interface TripDetail extends TripSummary {
   lists: TripList[];
 }
 
+export const HOTEL_SORTS = [
+  "ratings",
+  "price_low_to_high",
+  "price_high_to_low",
+  "deals",
+] as const;
+
+export interface SearchHotelsInput {
+  destination: string;
+  checkIn: string;
+  checkOut: string;
+  adults?: number;
+  rooms?: number;
+  sortBy?: (typeof HOTEL_SORTS)[number];
+  maxNightlyPrice?: number;
+  minRating?: number;
+  freeCancellationOnly?: boolean;
+  limit?: number;
+}
+
+export interface HotelOffer {
+  name: string;
+  hotelClass: number | null;
+  rating: number | null;
+  ratingSource: string | null;
+  ratingCount: number | null;
+  nightlyPrice: number;
+  totalPrice: number | null;
+  currency: string;
+  freeCancellation: boolean;
+  source: string | null;
+  bookingUrl: string | null;
+  location: { lat: number; lng: number } | null;
+}
+
+export interface HotelSearchResult {
+  destination: string;
+  complete: boolean;
+  hotels: HotelOffer[];
+}
+
 export interface DayRoute {
   day: number;
   date: string;
@@ -301,6 +342,7 @@ export interface RawWanderlogGeo {
   latitude?: number | null;
   longitude?: number | null;
   popularity?: number | null;
+  bounds?: number[] | null;
 }
 
 export interface RawWanderlogGuide {
