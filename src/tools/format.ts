@@ -4,6 +4,7 @@ import type {
   CreatedTrip,
   DayRoute,
   GuideSearchResult,
+  HotelSearchResult,
   PlaceDetails,
   PlaceSearchResult,
   TripDay,
@@ -84,6 +85,46 @@ export function formatPlaceDetailsResult(
   return {
     content: [{ type: "text", text: lines.join("\n") }],
     structuredContent: { place },
+  };
+}
+
+export function formatHotelSearchResult(
+  input: { checkIn: string; checkOut: string },
+  result: HotelSearchResult,
+): CallToolResult {
+  const header = `Hotels in ${result.destination} for ${input.checkIn} to ${input.checkOut}:`;
+  const lines =
+    result.hotels.length === 0
+      ? [`No hotels in ${result.destination} matched these filters.`]
+      : [
+          header,
+          ...result.hotels.flatMap((hotel, index) => {
+            const details = [
+              hotel.hotelClass !== null && `${hotel.hotelClass}★`,
+              hotel.rating !== null &&
+                `rated ${hotel.rating} (${[hotel.ratingSource, hotel.ratingCount !== null && `${hotel.ratingCount} reviews`].filter(Boolean).join(", ")})`,
+            ].filter(Boolean);
+            const price = [
+              `${hotel.currency} ${hotel.nightlyPrice}/night`,
+              hotel.totalPrice !== null &&
+                `${hotel.currency} ${hotel.totalPrice} total`,
+              hotel.freeCancellation && "free cancellation",
+            ].filter(Boolean);
+            return [
+              `${index + 1}. ${hotel.name}${details.length > 0 ? ` - ${details.join(", ")}` : ""} - ${price.join(", ")}`,
+              ...(hotel.bookingUrl ? [`   ${hotel.bookingUrl}`] : []),
+            ];
+          }),
+        ];
+  if (!result.complete) {
+    lines.push(
+      "Wanderlog was still collecting prices; search again for more results.",
+    );
+  }
+
+  return {
+    content: [{ type: "text", text: lines.join("\n") }],
+    structuredContent: { ...result },
   };
 }
 

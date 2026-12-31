@@ -1092,6 +1092,91 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
+    "description": "Compare hotel and rental offers for a destination and dates. Returns nightly and total prices in your Wanderlog account currency, ratings, free cancellation and a booking link. Add one to a trip with wanderlog_add_hotel.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "adults": {
+          "description": "Adults. Defaults to 2.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "checkIn": {
+          "description": "Check-in date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "checkOut": {
+          "description": "Check-out date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "destination": {
+          "description": "City or region, for example Paris.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "freeCancellationOnly": {
+          "description": "Only offers with free cancellation.",
+          "type": "boolean",
+        },
+        "limit": {
+          "description": "Maximum hotels to return. Defaults to 10.",
+          "maximum": 30,
+          "minimum": 1,
+          "type": "integer",
+        },
+        "maxNightlyPrice": {
+          "description": "Only offers at or below this nightly price.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "minRating": {
+          "description": "Only offers rated at least this, on a 0-5 scale.",
+          "maximum": 5,
+          "minimum": 0,
+          "type": "number",
+        },
+        "rooms": {
+          "description": "Rooms. Defaults to 1.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "sortBy": {
+          "description": "Sort order. Defaults to ratings.",
+          "enum": [
+            "ratings",
+            "price_low_to_high",
+            "price_high_to_low",
+            "deals",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "destination",
+        "checkIn",
+        "checkOut",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_search_hotels",
+    "title": "Search Wanderlog hotels",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
     "description": "Find real-world places near a latitude and longitude. Returns place names and place IDs; add one to a trip with wanderlog_add_place.",
     "execution": {
       "taskSupport": "forbidden",
