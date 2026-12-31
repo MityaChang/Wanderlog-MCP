@@ -30,6 +30,7 @@ import type {
   RemoveItemInput,
   ReorderSectionInput,
   SetBudgetInput,
+  SortDayInput,
   SearchGuidesInput,
   SearchHotelsInput,
   SearchPlacesInput,
@@ -722,6 +723,48 @@ export class WanderlogClient {
         result: {
           tripId: input.tripId,
           message: `Moved ${match.name} to position ${to + 1} of ${target.label} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async sortDay(input: SortDayInput): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const day = findDaySection(snapshot, input.day);
+      const blocks = getSectionBlocks(day.section);
+      const timedSlots = blocks.flatMap((block, index) =>
+        getStartTime(block) ? [index] : [],
+      );
+      const byTime = timedSlots
+        .map((index) => blocks[index])
+        .sort((a, b) => getStartTime(a)!.localeCompare(getStartTime(b)!));
+      const desired = [...blocks];
+      timedSlots.forEach((slot, order) => {
+        desired[slot] = byTime[order];
+      });
+
+      // Turn the current order into the desired one with list moves.
+      const working = [...blocks];
+      const ops: Json0Op[] = [];
+      desired.forEach((block, target) => {
+        const current = working.indexOf(block, target);
+        if (current !== target) {
+          ops.push({
+            p: ["itinerary", "sections", day.index, "blocks", current],
+            lm: target,
+          });
+          working.splice(target, 0, ...working.splice(current, 1));
+        }
+      });
+
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message:
+            ops.length === 0
+              ? `Day ${day.date} is already in start-time order in ${getSnapshotTitle(snapshot)}.`
+              : `Sorted ${timedSlots.length} timed stops on day ${day.date} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -2152,6 +2195,14 @@ const PROTECTED_SECTION_HINTS = {
     other: "",
   },
 } as const;
+
+function getStartTime(block: unknown): string | null {
+  return isRecord(block) &&
+    typeof block.startTime === "string" &&
+    /^\d{2}:\d{2}$/.test(block.startTime)
+    ? block.startTime
+    : null;
+}
 
 function isCustomList(section: unknown): boolean {
   if (!isRecord(section) || section.mode !== "placeList") {
