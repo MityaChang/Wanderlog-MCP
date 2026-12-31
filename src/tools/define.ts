@@ -74,3 +74,11 @@ export const optionalDay = z
   .min(1)
   .optional()
   .describe("Optional day, date, or ISO date.");
+
+export const optionalSection = z
+  .string()
+  .min(1)
+  .optional()
+  .describe(
+    'Add to this list instead of a day, by heading, e.g. "Places to visit". Use either day or section.',
+  );

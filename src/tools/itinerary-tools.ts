@@ -5,6 +5,7 @@ import {
   defineTool,
   isoDate,
   optionalDay,
+  optionalSection,
   tripKey,
   writeHints,
 } from "./define.js";
@@ -15,7 +16,7 @@ export const itineraryTools = [
     name: "wanderlog_add_place",
     title: "Add Wanderlog place",
     description:
-      "Add a real place (with address, map pin and photos) to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading. The result names the place that was matched.",
+      "Add a real place (with address, map pin and photos) to one live Wanderlog day or list. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading, and section targets a list instead. The result names the place that was matched.",
     input: {
       tripId: tripKey,
       place: z
@@ -32,6 +33,7 @@ export const itineraryTools = [
           "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
         ),
       day: optionalDay,
+      section: optionalSection,
       note: z
         .string()
         .min(1)
@@ -48,11 +50,12 @@ export const itineraryTools = [
     name: "wanderlog_add_note",
     title: "Add Wanderlog note",
     description:
-      "Add a practical note to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
+      "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading, and section targets a list instead.",
     input: {
       tripId: tripKey,
       text: z.string().min(1).describe("Plain-text note content."),
       day: optionalDay,
+      section: optionalSection,
     },
     annotations: writeHints(),
     run: async (client, input) =>
@@ -88,7 +91,7 @@ export const itineraryTools = [
     name: "wanderlog_add_checklist",
     title: "Add Wanderlog checklist",
     description:
-      "Add a checklist to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
+      "Add a checklist to one live Wanderlog day or list. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading, and section targets a list instead.",
     input: {
       tripId: tripKey,
       items: z.array(z.string().min(1)).min(1).describe("Checklist items."),
@@ -98,6 +101,7 @@ export const itineraryTools = [
         .optional()
         .describe("Optional checklist title."),
       day: optionalDay,
+      section: optionalSection,
     },
     annotations: writeHints(),
     run: async (client, input) =>

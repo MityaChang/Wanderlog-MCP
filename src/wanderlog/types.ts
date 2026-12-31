@@ -159,6 +159,7 @@ export interface AddPlaceInput {
   place: string;
   placeId?: string;
   day?: string;
+  section?: string;
   note?: string;
   startTime?: string;
   endTime?: string;
@@ -168,6 +169,7 @@ export interface AddNoteInput {
   tripId: string;
   text: string;
   day?: string;
+  section?: string;
 }
 
 export interface AddHotelInput {
@@ -183,6 +185,7 @@ export interface AddChecklistInput {
   items: string[];
   title?: string;
   day?: string;
+  section?: string;
 }
 
 export interface AnnotatePlaceInput {
