@@ -1,4 +1,4 @@
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpServer } from "@modelcontextprotocol/server";
 
 import { readConfig } from "./config.js";
 import { WANDERLOG_SERVER_INSTRUCTIONS } from "./instructions.js";

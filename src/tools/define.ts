@@ -1,7 +1,7 @@
 import type {
   CallToolResult,
   ToolAnnotations,
-} from "@modelcontextprotocol/sdk/types.js";
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { WanderlogClient } from "../wanderlog/client.js";
