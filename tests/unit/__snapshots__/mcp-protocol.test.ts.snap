@@ -60,7 +60,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add an unlinked budget expense to a live Wanderlog trip.",
+    "description": "Add a budget expense to a live Wanderlog trip, paid by you. Optionally link it to a place in the trip.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -73,29 +73,39 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "exclusiveMinimum": 0,
           "type": "number",
         },
+        "category": {
+          "description": "Expense category. Defaults to other.",
+          "enum": [
+            "food",
+            "drinks",
+            "groceries",
+            "publicTransit",
+            "carRental",
+            "gas",
+            "flights",
+            "lodging",
+            "sightseeing",
+            "activities",
+            "shopping",
+            "other",
+          ],
+          "type": "string",
+        },
         "currency": {
           "description": "ISO 4217 currency code, e.g. USD.",
           "maxLength": 3,
           "minLength": 3,
           "type": "string",
         },
-        "note": {
-          "description": "Optional expense note.",
-          "minLength": 1,
+        "date": {
+          "description": "Expense date, YYYY-MM-DD. Defaults to today.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
           "type": "string",
         },
-        "paidBy": {
-          "description": "Name of the person who paid.",
+        "place": {
+          "description": "Place in this trip the expense belongs to. Accepts the same references as wanderlog_remove_place, e.g. "Louvre" or "2nd Louvre on day 2".",
           "minLength": 1,
           "type": "string",
-        },
-        "splitWith": {
-          "description": "Names of people splitting the expense.",
-          "items": {
-            "minLength": 1,
-            "type": "string",
-          },
-          "type": "array",
         },
         "title": {
           "description": "Expense title.",
@@ -113,7 +123,6 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
         "title",
         "amount",
         "currency",
-        "paidBy",
       ],
       "type": "object",
     },
@@ -491,7 +500,20 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
         },
         "newCategory": {
           "description": "New category.",
-          "minLength": 1,
+          "enum": [
+            "food",
+            "drinks",
+            "groceries",
+            "publicTransit",
+            "carRental",
+            "gas",
+            "flights",
+            "lodging",
+            "sightseeing",
+            "activities",
+            "shopping",
+            "other",
+          ],
           "type": "string",
         },
         "newCurrency": {
@@ -507,6 +529,11 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
         },
         "newDescription": {
           "description": "New description.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "newPlace": {
+          "description": "Place in this trip to link the expense to. Accepts the same references as wanderlog_remove_place, e.g. "Louvre" or "2nd Louvre on day 2".",
           "minLength": 1,
           "type": "string",
         },
@@ -706,7 +733,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
-    "description": "List live budget expenses for a Wanderlog trip. Returns amount, currency, description, category and date for each expense.",
+    "description": "List live budget expenses for a Wanderlog trip. Returns each expense's amount, category, date, linked place and whether you paid, plus totals by category and spending against the trip budget.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -1004,6 +1031,49 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_search_places",
     "title": "Search Wanderlog places",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Set a live Wanderlog trip's total budget, replacing the current amount. wanderlog_list_expenses reports spending against it.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "amount": {
+          "description": "Total trip budget.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "currency": {
+          "description": "ISO 4217 currency code, e.g. USD.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "amount",
+        "currency",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_set_budget",
+    "title": "Set Wanderlog trip budget",
   },
   {
     "_meta": undefined,

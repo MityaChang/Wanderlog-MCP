@@ -103,7 +103,41 @@ export interface TripExpense {
   category: string | null;
   description: string;
   date: string | null;
+  place: string | null;
+  paidByYou: boolean;
 }
+
+export interface ExpenseReport {
+  expenses: TripExpense[];
+  totalsByCategory: Array<{
+    category: string;
+    currency: string;
+    amount: number;
+  }>;
+  budget: {
+    amount: number;
+    currency: string;
+    spent: number;
+    remaining: number;
+  } | null;
+}
+
+export const EXPENSE_CATEGORIES = [
+  "food",
+  "drinks",
+  "groceries",
+  "publicTransit",
+  "carRental",
+  "gas",
+  "flights",
+  "lodging",
+  "sightseeing",
+  "activities",
+  "shopping",
+  "other",
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 
 export interface AddPlaceInput {
   tripId: string;
@@ -166,9 +200,15 @@ export interface AddExpenseInput {
   title: string;
   amount: number;
   currency: string;
-  paidBy: string;
-  splitWith?: string[];
-  note?: string;
+  category?: ExpenseCategory;
+  date?: string;
+  place?: string;
+}
+
+export interface SetBudgetInput {
+  tripId: string;
+  amount: number;
+  currency: string;
 }
 
 export interface EditExpenseInput extends ListExpensesInput {
@@ -176,8 +216,9 @@ export interface EditExpenseInput extends ListExpensesInput {
   newDescription?: string;
   newAmount?: number;
   newCurrency?: string;
-  newCategory?: string;
+  newCategory?: ExpenseCategory;
   newDate?: string;
+  newPlace?: string;
 }
 
 export interface RemoveExpenseInput extends ListExpensesInput {
