@@ -256,6 +256,7 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_set_budget`                | Sets the trip budget amount and currency.                         |
 | `wanderlog_update_trip_dates`         | Updates live trip dates and day sections.                         |
 | `wanderlog_rename_day`                | Renames one live day heading.                                     |
+| `wanderlog_sort_day`                  | Sorts a day's stops by start time.                                |
 
 > **Note:** Live tools use Wanderlog's private ShareDB transport and should be
 > tested on disposable trip data first.

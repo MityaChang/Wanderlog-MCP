@@ -264,6 +264,11 @@ export interface MovePlaceInput {
   position?: number;
 }
 
+export interface SortDayInput {
+  tripId: string;
+  day: string;
+}
+
 export interface ReorderSectionInput {
   tripId: string;
   section: string;

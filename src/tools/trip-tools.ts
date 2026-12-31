@@ -135,6 +135,22 @@ export const tripTools = [
       formatTripMutationResult(await client.updateTripDates(input)),
   }),
   defineTool({
+    name: "wanderlog_sort_day",
+    title: "Sort Wanderlog day by time",
+    description:
+      "Sort a day's stops by start time. Stops without a start time, and notes, keep their positions.",
+    input: {
+      tripId: tripKey,
+      day: z
+        .string()
+        .min(1)
+        .describe("Day to sort, for example day 2 or 2026-04-02."),
+    },
+    annotations: writeHints({ idempotent: true }),
+    run: async (client, input) =>
+      formatTripMutationResult(await client.sortDay(input)),
+  }),
+  defineTool({
     name: "wanderlog_rename_day",
     title: "Rename Wanderlog day",
     description: "Rename the heading for one live Wanderlog day section.",

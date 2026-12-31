@@ -1323,6 +1323,42 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
   {
     "_meta": undefined,
     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Sort a day's stops by start time. Stops without a start time, and notes, keep their positions.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "day": {
+          "description": "Day to sort, for example day 2 or 2026-04-02.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "day",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_sort_day",
+    "title": "Sort Wanderlog day by time",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
       "destructiveHint": true,
       "idempotentHint": true,
       "openWorldHint": true,

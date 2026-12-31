@@ -14,7 +14,8 @@ wanderlog_delete_section,
 wanderlog_add_expense,
 wanderlog_list_expenses, wanderlog_edit_expense, wanderlog_remove_expense,
 wanderlog_set_budget,
-wanderlog_update_trip_dates, and wanderlog_rename_day only when the user asks
+wanderlog_update_trip_dates, wanderlog_rename_day, and wanderlog_sort_day
+only when the user asks
 to change an existing live Wanderlog trip. Add lodging with wanderlog_add_hotel
 when requested. Add a pre-trip checklist or day checklist with
 wanderlog_add_checklist for documents, tickets, currency, offline maps,
