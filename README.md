@@ -292,7 +292,8 @@ npm test
 npm run build
 ```
 
-`npm test` runs the unit and fixture tests. They don't touch Wanderlog.
+`npm test` runs the unit and fixture tests. They don't touch Wanderlog. GitHub Actions runs
+typecheck, tests and build on Node 22, 24 and 26 for every pull request.
 
 The integration tests do. They need a valid cookie and only run when you ask
 for them:
