@@ -25,7 +25,7 @@ const placeRef = (description: string) =>
     .min(1)
     .optional()
     .describe(
-      `${description} Accepts the same references as wanderlog_remove_place, e.g. "Louvre" or "2nd Louvre on day 2".`,
+      `${description} Accepts the same place references as wanderlog_remove_item, e.g. "Louvre" or "2nd Louvre on day 2".`,
     );
 
 const expenseFilter = {

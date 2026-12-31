@@ -42,7 +42,11 @@ describe("actionable lookup errors", () => {
     const { client } = createLiveClient(createTrip());
 
     await expect(
-      client.removeNote({ tripId: "trip-key", text: "book" }),
+      client.editNote({
+        tripId: "trip-key",
+        oldText: "book",
+        newText: "x",
+      }),
     ).rejects.toThrow(
       'Multiple notes match "book": "Book train seats", "Booking ref ABC123". Use more of the note\'s text.',
     );
@@ -72,13 +76,21 @@ describe("actionable lookup errors", () => {
     [
       "place",
       (client: ReturnType<typeof createLiveClient>["client"]) =>
-        client.removePlace({ tripId: "trip-key", place: "Louvre" }),
+        client.annotatePlace({
+          tripId: "trip-key",
+          place: "Louvre",
+          note: "x",
+        }),
       'No place matching "Louvre" found. Use wanderlog_get_trip to see the places in this trip.',
     ],
     [
       "note",
       (client: ReturnType<typeof createLiveClient>["client"]) =>
-        client.removeNote({ tripId: "trip-key", text: "passport" }),
+        client.editNote({
+          tripId: "trip-key",
+          oldText: "passport",
+          newText: "x",
+        }),
       'No note matching "passport" found. Use wanderlog_get_trip to see the notes in this trip.',
     ],
     [

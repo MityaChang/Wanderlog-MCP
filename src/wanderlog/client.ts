@@ -13,7 +13,6 @@ import type {
   EditExpenseInput,
   ExpenseReport,
   EditNoteInput,
-  RemovePlaceInput,
   GuideSearchResult,
   HotelOffer,
   HotelSearchResult,
@@ -27,7 +26,7 @@ import type {
   RawWanderlogTrip,
   RenameDayInput,
   RemoveExpenseInput,
-  RemoveNoteInput,
+  RemoveItemInput,
   SetBudgetInput,
   SearchGuidesInput,
   SearchHotelsInput,
@@ -621,28 +620,48 @@ export class WanderlogClient {
     });
   }
 
-  async removeNote(input: RemoveNoteInput): Promise<TripMutationResult> {
+  async removeItem(input: RemoveItemInput): Promise<TripMutationResult> {
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = findNoteTextMatch(snapshot, input.text);
+      const sections = getItinerarySections(snapshot);
+      const matches = findRemovalCandidates(snapshot, input);
+      const describe = (match: RemovalCandidate) =>
+        `${match.kind} "${match.label}"`;
+      const where = (match: RemovalCandidate) =>
+        sectionLabel(sections[match.sectionIndex]);
 
-      const ops: Json0Op[] = [
-        {
-          p: [
-            "itinerary",
-            "sections",
-            match.sectionIndex,
-            "blocks",
-            match.blockIndex,
-          ],
-          ld: match.block,
-        },
-      ];
+      if (matches.length === 0) {
+        throw new Error(
+          input.kind
+            ? `No ${input.kind} matching "${input.item}" found. Use wanderlog_get_trip to see the ${input.kind}s in this trip.`
+            : `Nothing matching "${input.item}" found. Use wanderlog_get_trip to see the places, notes and checklists in this trip.`,
+        );
+      }
+      if (matches.length > 1) {
+        const candidates = matches
+          .map((match) => `${describe(match)} on ${where(match)}`)
+          .join(", ");
+        throw new Error(
+          `Multiple items match "${input.item}": ${candidates}. Pass kind, an ordinal like "2nd ${input.item}", "on day N", or more of the text.`,
+        );
+      }
 
+      const [match] = matches as [RemovalCandidate];
       return {
-        ops,
+        ops: [
+          {
+            p: [
+              "itinerary",
+              "sections",
+              match.sectionIndex,
+              "blocks",
+              match.blockIndex,
+            ],
+            ld: match.block,
+          },
+        ],
         result: {
           tripId: input.tripId,
-          message: `Removed note from ${getSnapshotTitle(snapshot)}.`,
+          message: `Removed ${describe(match)} from ${where(match)} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -825,33 +844,6 @@ export class WanderlogClient {
         result: {
           tripId: input.tripId,
           message: `Renamed day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-        },
-      };
-    });
-  }
-
-  async removePlace(input: RemovePlaceInput): Promise<TripMutationResult> {
-    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = resolveSinglePlace(snapshot, input.place);
-
-      const ops: Json0Op[] = [
-        {
-          p: [
-            "itinerary",
-            "sections",
-            match.sectionIndex,
-            "blocks",
-            match.blockIndex,
-          ],
-          ld: match.block,
-        },
-      ];
-
-      return {
-        ops,
-        result: {
-          tripId: input.tripId,
-          message: `Removed ${match.name} from ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -1202,6 +1194,73 @@ function buildDirectionsUrl(
     }
   }
   return url.toString();
+}
+
+type RemovalCandidate = {
+  kind: "place" | "note" | "checklist";
+  sectionIndex: number;
+  blockIndex: number;
+  block: unknown;
+  label: string;
+};
+
+function findRemovalCandidates(
+  snapshot: unknown,
+  input: RemoveItemInput,
+): RemovalCandidate[] {
+  const wants = (kind: RemovalCandidate["kind"]) =>
+    input.kind === undefined || input.kind === kind;
+  const candidates: RemovalCandidate[] = [];
+
+  if (wants("place")) {
+    const resolved = resolvePlaceRef(snapshot, input.item);
+    const places =
+      resolved.kind === "unique"
+        ? [resolved.match]
+        : resolved.kind === "ambiguous"
+          ? resolved.candidates
+          : [];
+    candidates.push(
+      ...places.map((place) => ({
+        ...place,
+        kind: "place" as const,
+        label: place.name,
+      })),
+    );
+  }
+
+  const query = normalizeSearchText(input.item);
+  forEachBlock(snapshot, (block, sectionIndex, blockIndex) => {
+    if (!isRecord(block)) {
+      return;
+    }
+    const text =
+      block.type === "note" && wants("note")
+        ? extractDeltaText(block.text)
+        : block.type === "checklist" && wants("checklist")
+          ? String(block.title ?? "")
+          : null;
+    if (text !== null && normalizeSearchText(text).includes(query)) {
+      candidates.push({
+        kind: block.type as "note" | "checklist",
+        sectionIndex,
+        blockIndex,
+        block,
+        label: summarizeText(text),
+      });
+    }
+  });
+  return candidates;
+}
+
+function sectionLabel(section: unknown): string {
+  if (!isRecord(section)) {
+    return "the trip";
+  }
+  if (section.mode === "dayPlan" && typeof section.date === "string") {
+    return `day ${section.date}`;
+  }
+  return `"${getHeading(section) || "(untitled)"}"`;
 }
 
 function getHeading(section: Record<string, unknown>): string {

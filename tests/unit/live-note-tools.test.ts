@@ -112,7 +112,7 @@ describe("live note tools", () => {
     });
 
     await expect(
-      client.removeNote({ tripId: "trip-key", text: "Suica card" }),
+      client.removeItem({ tripId: "trip-key", item: "Suica card" }),
     ).resolves.toMatchObject({
       message: expect.stringContaining("Removed note"),
     });
@@ -137,7 +137,7 @@ describe("live note tools", () => {
     });
 
     await expect(
-      client.removeNote({ tripId: "trip-key", text: "teamLab" }),
+      client.removeItem({ tripId: "trip-key", item: "teamLab" }),
     ).resolves.toMatchObject({
       tripId: "trip-key",
       message: expect.stringContaining("Removed note"),
