@@ -58,7 +58,12 @@ export const itineraryTools = [
       "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading, and section targets a list instead.",
     input: {
       tripId: tripKey,
-      text: z.string().min(1).describe("Plain-text note content."),
+      text: z
+        .string()
+        .min(1)
+        .describe(
+          'Note text. Supports **bold**, *italic*, [links](https://…), and lines starting with "- " or "1. " for lists.',
+        ),
       day: optionalDay,
       section: optionalSection,
     },
@@ -155,7 +160,7 @@ export const itineraryTools = [
     name: "wanderlog_edit_note",
     title: "Edit Wanderlog note",
     description:
-      "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
+      "Replace text in one existing Wanderlog note. oldText is matched against the note's plain text, without Markdown, and must match exactly one note; newText is inserted as plain text. Use wanderlog_remove_item to delete a note instead.",
     input: {
       tripId: tripKey,
       oldText: z.string().min(1).describe("Existing note text to replace."),

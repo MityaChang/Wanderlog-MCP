@@ -71,6 +71,7 @@ import {
   JOURNAL_STOPS_PATH,
   mapJournal,
 } from "./journal.js";
+import { deltaToMarkdown, markdownToDelta } from "./rich-text.js";
 import { TripMutationCache } from "./trip-cache.js";
 import { type PlaceRefMatch, resolvePlaceRef } from "./resolvers/place-ref.js";
 import {
@@ -1777,7 +1778,7 @@ function getHeading(section: Record<string, unknown>): string {
 }
 
 function mapSectionItems(section: Record<string, unknown>): TripItem[] {
-  const sectionText = extractDeltaText(section.text).trim();
+  const sectionText = deltaToMarkdown(section.text).trim();
   const textItems = sectionText ? [createTripItem("note", sectionText)] : [];
   return [...textItems, ...getSectionBlocks(section).map(mapBlock)];
 }
@@ -1798,7 +1799,8 @@ function mapBlock(block: unknown): TripItem {
   const text = extractDeltaText(block.text).trim() || null;
 
   if (type === "note") {
-    return createTripItem("note", text ?? "(empty note)");
+    const note = deltaToMarkdown(block.text).trim();
+    return createTripItem("note", note || "(empty note)");
   }
   if (type === "checklist") {
     const items = Array.isArray(block.items) ? block.items : [];
@@ -2136,7 +2138,7 @@ function createNoteBlock(
 ): Record<string, unknown> {
   return {
     ...createBlock("note", author),
-    text: { ops: [{ insert: text.endsWith("\n") ? text : `${text}\n` }] },
+    text: markdownToDelta(text),
   };
 }
 

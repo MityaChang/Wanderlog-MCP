@@ -335,7 +335,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "text": {
-          "description": "Plain-text note content.",
+          "description": "Note text. Supports **bold**, *italic*, [links](https://…), and lines starting with "- " or "1. " for lists.",
           "minLength": 1,
           "type": "string",
         },
@@ -908,7 +908,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
+    "description": "Replace text in one existing Wanderlog note. oldText is matched against the note's plain text, without Markdown, and must match exactly one note; newText is inserted as plain text. Use wanderlog_remove_item to delete a note instead.",
     "execution": undefined,
     "icons": undefined,
     "inputSchema": {

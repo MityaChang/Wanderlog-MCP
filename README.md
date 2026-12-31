@@ -228,7 +228,7 @@ do.
 | --- | --- |
 | `wanderlog_add_place` | Adds a real place, with its map pin and photos, to a day or list. |
 | `wanderlog_add_hotel` | Adds a hotel with check-in and check-out dates. |
-| `wanderlog_add_note` | Adds a note to a day or list. |
+| `wanderlog_add_note` | Adds a note to a day or list. Bold, italic, links and lists are kept. |
 | `wanderlog_add_checklist` | Adds a checklist to a day or list. |
 | `wanderlog_update_checklist` | Ticks, unticks, adds, removes or renames checklist items. |
 | `wanderlog_annotate_place` | Sets a place's note or start and end times. |
