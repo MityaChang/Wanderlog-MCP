@@ -12,7 +12,10 @@ import { registerTools } from "../helpers/tools.js";
 const trip = {
   title: "Paris Weekend",
   itinerary: {
-    sections: [{ mode: "dayPlan", date: "2026-04-01", blocks: [] }],
+    sections: [
+      { type: "hotels", mode: "placeList", blocks: [] },
+      { mode: "dayPlan", date: "2026-04-01", blocks: [] },
+    ],
   },
 };
 

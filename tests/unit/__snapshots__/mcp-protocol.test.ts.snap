@@ -140,7 +140,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a hotel to the first live Wanderlog day section.",
+    "description": "Add a hotel with check-in and check-out dates to the trip's hotels and lodging section, where the Wanderlog app keeps them. The section is created if the trip has none.",
     "execution": undefined,
     "icons": undefined,
     "inputSchema": {
