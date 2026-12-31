@@ -1,0 +1,42 @@
+<evaluation>
+   <qa_pair>
+      <question>One public Wanderlog guide to Lisbon covers day trips to both Sintra and Cascais. In its Sintra day-trip list, which place comes immediately after Quinta da Regaleira? Answer with the place name exactly as the guide shows it.</question>
+      <answer>Park and National Palace of Pena</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>In the public Wanderlog guide to Lisbon that includes Sintra and Cascais day trips, one stop on the Cascais list is named after a "mouth of hell". What is it called, exactly as the guide shows it?</question>
+      <answer>Boca do Inferno</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>A public Wanderlog guide covers both Kyoto and Osaka. On its route that starts in Arashiyama, does the bamboo grove come before Tenryu-ji? Respond True or False.</question>
+      <answer>True</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>The public Wanderlog guide to Lisbon with Sintra and Cascais day trips lists the neighborhoods its authors recommend. Which neighborhood is listed directly before Belém? Answer with the name exactly as the guide shows it.</question>
+      <answer>Baixa de Lisboa</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>The public Wanderlog guide to Lisbon with Sintra and Cascais day trips has a list of things its authors wanted to do but never got to. Its first entry is linked to a Portuguese poet. What is that entry called, exactly as the guide shows it?</question>
+      <answer>Casa Fernando Pessoa</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>In the public Wanderlog guide to Lisbon with Sintra and Cascais day trips, the list of places to visit includes a riverside tower named after a Lisbon district. Which bakery in the guide's eating and drinking list is named after the same district? Answer with the name exactly as the guide shows it.</question>
+      <answer>Pastéis de Belém</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>A public Wanderlog guide covers both Kyoto and Osaka. Its route that starts in Arashiyama ends at a temple. What is the last stop on that route, exactly as the guide shows it?</question>
+      <answer>Tō-ji Temple</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>In the public Wanderlog guide that covers both Kyoto and Osaka, the route from Uji back to Kyoto includes one Shinto shrine known for its thousands of torii gates. Name it exactly as the guide shows it.</question>
+      <answer>Fushimi Inari Taisha</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>In the public Wanderlog guide that covers both Kyoto and Osaka, how many places are in its Kobe day-trip list, not counting notes? Answer with a number only.</question>
+      <answer>6</answer>
+   </qa_pair>
+   <qa_pair>
+      <question>In the public Wanderlog guide that covers both Kyoto and Osaka, one list visits Nara Park. Which place is listed immediately after Nara Park? Answer with the place name exactly as the guide shows it.</question>
+      <answer>Kofuku-ji</answer>
+   </qa_pair>
+</evaluation>
