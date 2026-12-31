@@ -1,133 +1,89 @@
 # wanderlog-itinerary-mcp
 
-Local MCP server for planning Wanderlog itineraries through conversation.
+An MCP server that lets an AI assistant plan and edit your
+[Wanderlog](https://wanderlog.com/) trips. Ask Claude, Cursor, VS Code or Codex
+to build a day-by-day itinerary, look up opening hours, compare hotels or track
+what you've spent, and the changes appear in Wanderlog as you talk.
 
-This project lets an MCP-compatible assistant connect to your local Wanderlog
-browser session and use tools for trip planning. Implemented tools list trips,
-read itineraries, create empty trips, search real places, return shareable URLs,
-search public Wanderlog guides, return shareable URLs, edit selected live
-Wanderlog itinerary fields. Live writes use Wanderlog's private ShareDB
-transport for supported update tools only.
+It runs on your own computer and signs in to Wanderlog with your browser
+session cookie.
 
-Wanderlog does not provide a public API for this workflow. Treat the
-`connect.sid` cookie like a password, and do not commit it to this repository.
+> **Unofficial project.** This is not made by or affiliated with Wanderlog.
+> Wanderlog has no public API, so the server uses the same private endpoints as
+> the Wanderlog website, and it can break whenever Wanderlog changes them.
+> Wanderlog's [Terms of Service](https://wanderlog.com/terms) restrict
+> automated access to the service. Use it with your own account, at your own
+> risk, and try write tools on a throwaway trip before pointing them at one you
+> care about.
 
-## Requirements
+## What you need
 
 - Node.js 22 or newer.
 - A Wanderlog account.
-- An MCP-compatible client such as Claude Code, Claude Desktop, Cursor,
-  VS Code, Codex, Codex Desktop, or Antigravity.
-- Your Wanderlog `connect.sid` browser session cookie.
+- An MCP client such as Claude Code, Claude Desktop, Cursor, VS Code or Codex.
+- Your Wanderlog `connect.sid` cookie (step 1).
 
-## Security Notes
+## Step 1: Copy your Wanderlog cookie
 
-Your `connect.sid` cookie grants access to your Wanderlog account. Treat it like
-a password.
+The `connect.sid` cookie gives full access to your Wanderlog account, so treat
+it like a password. Keep it out of git, issue reports and logs, and store it
+only in your MCP client's config. The server sends it to wanderlog.com and
+nowhere else.
 
-- Do not commit it to git.
-- Do not paste it into issue reports or logs.
-- Store it only in your local MCP client configuration.
-- Refresh it if you log out of Wanderlog, change your password, or tools start
-  returning authentication errors.
+In Chrome or Edge:
 
-This server runs locally. It does not use a relay server or third-party
-credential storage.
-
-## Step 1: Get Your Wanderlog Cookie
-
-### Chrome Or Edge
-
-1. Open [Wanderlog](https://wanderlog.com/) and sign in.
-2. Open DevTools with `F12` or `Option` + `Command` + `I` on macOS.
-3. Select the **Application** tab.
-4. In the left sidebar, open **Storage** > **Cookies** >
+1. Sign in to [Wanderlog](https://wanderlog.com/).
+2. Open DevTools with `F12` (`Option` + `Command` + `I` on macOS).
+3. On the **Application** tab, open **Storage** > **Cookies** >
    `https://wanderlog.com`.
-5. Find the cookie named `connect.sid`.
-6. Copy its full value. It usually starts with `s%3A`.
+4. Copy the full value of `connect.sid`. It usually starts with `s%3A`.
 
-### Firefox
+In Firefox the cookie is under the **Storage** tab, in **Cookies** >
+`https://wanderlog.com`.
 
-1. Open [Wanderlog](https://wanderlog.com/) and sign in.
-2. Open DevTools with `F12` or `Option` + `Command` + `I` on macOS.
-3. Select the **Storage** tab.
-4. In the left sidebar, open **Cookies** > `https://wanderlog.com`.
-5. Find the cookie named `connect.sid`.
-6. Copy its full value. It usually starts with `s%3A`.
+You won't find it in `document.cookie`, because Wanderlog marks the cookie
+`HttpOnly`. DevTools still shows it.
 
-`document.cookie` will not show this value because Wanderlog marks the cookie as
-`HttpOnly`. Browser DevTools can still display it.
+Copy a fresh value whenever you sign out of Wanderlog or change your password.
 
-## Step 2: Configure Your MCP Client
+## Step 2: Build the server
 
-Published usage will be:
+The package isn't on npm yet, so build it from this repository:
 
 ```bash
-npx wanderlog-itinerary-mcp
-```
-
-During local development from this repository, build first and point your client
-at the local executable:
-
-```bash
+git clone https://github.com/MityaChang/Wanderlog-MCP.git
+cd Wanderlog-MCP
 npm install
 npm run build
 ```
 
-Then use `node /absolute/path/to/Wanderlog-MCP/dist/index.js` in client configs
-until the package is published to npm.
+The server is now at `dist/index.js`. In the configs below, replace
+`/absolute/path/to/Wanderlog-MCP` with where you cloned it.
+
+## Step 3: Add it to your MCP client
 
 ### Claude Code
 
-Published package:
-
-```bash
-claude mcp add wanderlog-itinerary-mcp npx wanderlog-itinerary-mcp \
-	--env WANDERLOG_COOKIE="s%3A...your value here..."
-```
-
-Local checkout:
-
 ```bash
 claude mcp add wanderlog-itinerary-mcp node \
-	/Users/necmsbu/Projects/Wanderlog-MCP/dist/index.js \
+	/absolute/path/to/Wanderlog-MCP/dist/index.js \
 	--env WANDERLOG_COOKIE="s%3A...your value here..."
 ```
 
 ### Claude Desktop
 
-Edit `claude_desktop_config.json`.
-
-macOS path:
+Edit `claude_desktop_config.json`. On macOS it's at:
 
 ```text
 ~/Library/Application Support/Claude/claude_desktop_config.json
 ```
 
-Published package:
-
-```json
-{
-  "mcpServers": {
-    "wanderlog": {
-      "command": "npx",
-      "args": ["wanderlog-itinerary-mcp"],
-      "env": {
-        "WANDERLOG_COOKIE": "s%3A...your value here..."
-      }
-    }
-  }
-}
-```
-
-Local checkout:
-
 ```json
 {
   "mcpServers": {
     "wanderlog": {
       "command": "node",
-      "args": ["/Users/necmsbu/Projects/Wanderlog-MCP/dist/index.js"],
+      "args": ["/absolute/path/to/Wanderlog-MCP/dist/index.js"],
       "env": {
         "WANDERLOG_COOKIE": "s%3A...your value here..."
       }
@@ -136,30 +92,11 @@ Local checkout:
 }
 ```
 
-Restart Claude Desktop after editing the file.
+Restart Claude Desktop after saving.
 
 ### VS Code
 
-Create or edit `.vscode/mcp.json` in your workspace.
-
-Published package:
-
-```json
-{
-  "servers": {
-    "wanderlog": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["wanderlog-itinerary-mcp"],
-      "env": {
-        "WANDERLOG_COOKIE": "s%3A...your value here..."
-      }
-    }
-  }
-}
-```
-
-Local checkout:
+Create or edit `.vscode/mcp.json` in your workspace:
 
 ```json
 {
@@ -167,7 +104,7 @@ Local checkout:
     "wanderlog": {
       "type": "stdio",
       "command": "node",
-      "args": ["/Users/necmsbu/Projects/Wanderlog-MCP/dist/index.js"],
+      "args": ["/absolute/path/to/Wanderlog-MCP/dist/index.js"],
       "env": {
         "WANDERLOG_COOKIE": "s%3A...your value here..."
       }
@@ -178,14 +115,14 @@ Local checkout:
 
 ### Cursor
 
-Edit `~/.cursor/mcp.json`.
+Edit `~/.cursor/mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "wanderlog": {
-      "command": "npx",
-      "args": ["wanderlog-itinerary-mcp"],
+      "command": "node",
+      "args": ["/absolute/path/to/Wanderlog-MCP/dist/index.js"],
       "env": {
         "WANDERLOG_COOKIE": "s%3A...your value here..."
       }
@@ -194,148 +131,178 @@ Edit `~/.cursor/mcp.json`.
 }
 ```
 
-Use the local `node` command and `dist/index.js` path instead of `npx` while
-developing from this repository.
-
 ### Codex
 
-Edit `~/.codex/config.toml`.
+Edit `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.wanderlog]
-command = "npx"
-args = ["wanderlog-itinerary-mcp"]
+command = "node"
+args = ["/absolute/path/to/Wanderlog-MCP/dist/index.js"]
 
 [mcp_servers.wanderlog.env]
 WANDERLOG_COOKIE = "s%3A...your value here..."
 ```
 
-Use the local `node` command and `dist/index.js` path instead of `npx` while
-developing from this repository.
+## Step 4: Check it works
 
-## Step 3: Verify The MCP Server
-
-Ask your MCP client:
+Ask your assistant:
 
 ```text
 What Wanderlog trips do I have?
 ```
 
-The assistant should call `wanderlog_list_trips` and return your trip list. If
-your account has no trips, it should say no Wanderlog trips were found.
+It should call `wanderlog_list_trips` and list your trips, or say you have
+none.
 
-## Implemented Tools
-
-| Tool                                  | What it does                                                      |
-| ------------------------------------- | ----------------------------------------------------------------- |
-| `wanderlog_list_trips`                | Lists trips in your Wanderlog account.                            |
-| `wanderlog_get_trip`                  | Reads a full trip itinerary, optionally filtered to one day.      |
-| `wanderlog_get_day_route`             | Lists a day's stops with travel times and directions links.       |
-| `wanderlog_get_trip_url`              | Returns a shareable Wanderlog trip link.                          |
-| `wanderlog_get_trip_forwarding_email` | Returns a trip import email address when available.               |
-| `wanderlog_create_trip`               | Creates an empty trip from destination and dates.                 |
-| `wanderlog_search_places`             | Finds real places near a latitude and longitude.                  |
-| `wanderlog_get_place_details`         | Returns address, rating, opening hours, website and phone.        |
-| `wanderlog_search_hotels`             | Compares hotel prices, ratings and cancellation for dates.        |
-| `wanderlog_add_place`                 | Adds a real place (address, map pin, photos) to a day.            |
-| `wanderlog_add_note`                  | Adds a practical note to one live day section.                    |
-| `wanderlog_add_hotel`                 | Adds a real hotel with check-in and check-out dates.              |
-| `wanderlog_add_checklist`             | Adds a checklist to one live Wanderlog day section.               |
-| `wanderlog_add_expense`               | Adds an expense you paid, optionally linked to a place.           |
-| `wanderlog_annotate_place`            | Updates an existing live place note or time.                      |
-| `wanderlog_edit_note`                 | Replaces text in one existing live note.                          |
-| `wanderlog_move_place`                | Moves a place to another day or list, or reorders it.             |
-| `wanderlog_remove_item`               | Removes one place, hotel, note or checklist by reference.         |
-| `wanderlog_add_section`               | Adds a new custom section to a live Wanderlog trip itinerary.     |
-| `wanderlog_update_section`            | Renames the heading of a custom section in a live Wanderlog trip. |
-| `wanderlog_reorder_section`           | Moves a custom list to a new position.                            |
-| `wanderlog_delete_section`            | Permanently deletes a custom section and all its blocks.          |
-| `wanderlog_list_expenses`             | Lists expenses with totals by category and budget left.           |
-| `wanderlog_edit_expense`              | Edits one live budget expense.                                    |
-| `wanderlog_remove_expense`            | Removes one live budget expense.                                  |
-| `wanderlog_set_budget`                | Sets the trip budget amount and currency.                         |
-| `wanderlog_update_trip_dates`         | Updates live trip dates and day sections.                         |
-| `wanderlog_rename_day`                | Renames one live day heading.                                     |
-| `wanderlog_sort_day`                  | Sorts a day's stops by start time.                                |
-
-> **Note:** Live tools use Wanderlog's private ShareDB transport and should be
-> tested on disposable trip data first.
-
-## Example Prompts
-
-Current implemented capability:
+## What you can ask
 
 ```text
-List my Wanderlog trips.
+Plan three days in Lisbon from 2027-06-01 and put it in a new Wanderlog trip.
 ```
 
 ```text
-Show my Japan trip itinerary for day 2.
+Add the Louvre to day 2 of my Paris trip, then sort day 2 by start time.
 ```
 
 ```text
-Give me the shareable link for my Lisbon trip.
+Is the Musée d'Orsay open on Mondays?
 ```
 
 ```text
-Create a private Lisbon trip from 2026-06-01 to 2026-06-05.
+How long does it take to get between the stops on day 3?
 ```
 
 ```text
-Search for museums near latitude 38.7223 and longitude -9.1393.
+Find hotels in Kyoto for 12–15 April under 200 a night with free cancellation.
 ```
 
 ```text
-Add a ramen restaurant to my Tokyo trip for day 1.
+I paid 45 for dinner at Ichiran. Add it to my Tokyo budget. How much is left?
 ```
+
+```text
+Move the ramen shop from day 1 to my "Food" list.
+```
+
+## Tools
+
+The assistant picks these for you. The table is here so you know what it can
+do.
+
+### Trips and days
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_list_trips` | Lists the trips in your account with their keys and dates. |
+| `wanderlog_get_trip` | Reads a trip, or one day of it, with places, notes and lists. |
+| `wanderlog_get_day_route` | Lists a day's stops with travel times and Google Maps directions. |
+| `wanderlog_get_trip_url` | Gives you a shareable link to the trip. |
+| `wanderlog_get_trip_forwarding_email` | Gives the address that imports forwarded booking emails into the trip. |
+| `wanderlog_create_trip` | Creates an empty trip for a destination and dates. |
+| `wanderlog_update_trip_dates` | Changes the trip dates, adding or removing days. |
+| `wanderlog_rename_day` | Sets a day's heading. |
+| `wanderlog_sort_day` | Sorts a day's stops by start time. |
+
+### Finding places and hotels
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_search_places` | Finds real places near a point. |
+| `wanderlog_get_place_details` | Address, rating, opening hours, website and phone for a place. |
+| `wanderlog_search_hotels` | Compares hotel prices, ratings and free cancellation for your dates. |
+| `wanderlog_search_guides` | Finds public Wanderlog guides for a destination. |
+| `wanderlog_get_guide` | Reads one of those guides. |
+
+### Editing the itinerary
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_add_place` | Adds a real place, with its map pin and photos, to a day or list. |
+| `wanderlog_add_hotel` | Adds a hotel with check-in and check-out dates. |
+| `wanderlog_add_note` | Adds a note to a day or list. |
+| `wanderlog_add_checklist` | Adds a checklist to a day or list. |
+| `wanderlog_annotate_place` | Sets a place's note or start and end times. |
+| `wanderlog_edit_note` | Replaces text in a note. |
+| `wanderlog_move_place` | Moves a place to another day or list, or to a new position. |
+| `wanderlog_remove_item` | Removes a place, hotel, note or checklist. |
+| `wanderlog_add_section` | Adds a custom list such as "Food" or "Rainy day". |
+| `wanderlog_update_section` | Renames a custom list. |
+| `wanderlog_reorder_section` | Moves a custom list up or down. |
+| `wanderlog_delete_section` | Deletes a custom list and everything in it. |
+
+### Budget
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_add_expense` | Records an expense you paid, optionally linked to a place. |
+| `wanderlog_list_expenses` | Lists expenses with totals by category and how much budget is left. |
+| `wanderlog_edit_expense` | Changes an expense's amount, category, date or linked place. |
+| `wanderlog_remove_expense` | Deletes an expense. |
+| `wanderlog_set_budget` | Sets the trip's total budget. |
+
+When a reference such as "the Louvre" or "the note about tickets" matches more
+than one thing, the tool lists the matches and changes nothing. You can then
+say which one you mean, for example "the 2nd Louvre" or "the Louvre on day 2".
+
+## How writes work
+
+Write tools edit your trip live, through the same connection the Wanderlog
+website uses, so the changes show up straight away in the app.
+
+- Writes to one trip happen one at a time, each based on the latest version of
+  the trip.
+- Tools that delete or overwrite something are marked as destructive. Clients
+  that ask before running such tools will ask you first.
+- If Wanderlog doesn't confirm a change within 15 seconds, the tool tells you
+  it may or may not have been saved. Check with `wanderlog_get_trip` before
+  trying again.
+- Expenses you add are paid by you. Splitting with other travellers isn't
+  supported.
 
 ## Troubleshooting
 
 ### The server says `Set WANDERLOG_COOKIE`
 
-Your MCP client did not pass the environment variable to the server. Recheck the
-client config and restart the client.
+Your MCP client didn't pass the cookie to the server. Check the `env` section
+of your client config, then restart the client.
 
-### The server says the cookie shape is invalid
+### The server says the cookie doesn't look like a `connect.sid` value
 
-The value should usually start with `s%3A`. Copy the full `connect.sid` value
-from browser DevTools, not from `document.cookie`.
+Copy the whole `connect.sid` value from DevTools. It usually starts with
+`s%3A`. `document.cookie` won't have it.
 
-### The tool says `Wanderlog rejected the session`
+### A tool says `Wanderlog rejected the session`
 
-Your browser session has expired. Sign in to Wanderlog again, copy a fresh
-`connect.sid`, update your MCP client config, and restart the client. Other
-request failures can mean Wanderlog changed its private API.
+Your Wanderlog session has expired. Sign in again, copy a fresh `connect.sid`,
+update your client config and restart the client. Other request failures can
+mean Wanderlog changed its private API.
 
-### Running `npx wanderlog-itinerary-mcp` appears to hang
+### Running `node dist/index.js` in a terminal seems to hang
 
-This is normal when run directly in a terminal. MCP stdio servers wait for an
-MCP client to send protocol messages. Run it through a compatible MCP client.
+That's expected. The server waits for an MCP client to talk to it over stdin.
+Start it from your MCP client instead.
 
 ## Development
 
-Install dependencies:
-
 ```bash
 npm install
-```
-
-Run checks:
-
-```bash
 npm run typecheck
 npm test
-npm run test:fixtures
 npm run build
 ```
 
-Run live integration smoke tests only when you have a valid cookie:
+`npm test` runs the unit and fixture tests. They don't touch Wanderlog.
+
+The integration tests do. They need a valid cookie and only run when you ask
+for them:
 
 ```bash
 RUN_WANDERLOG_INTEGRATION=1 WANDERLOG_COOKIE='s%3A...' npm run test:integration
 ```
 
-Run the live ShareDB mutation smoke test only against a disposable trip:
+The ShareDB smoke test renames a day heading, so run it only against a
+throwaway trip:
 
 ```bash
 RUN_WANDERLOG_INTEGRATION=1 \
@@ -344,11 +311,10 @@ WANDERLOG_TRIP_KEY='trip-key' \
 npm run test:integration -- tests/integration/sharedb-smoke.test.ts
 ```
 
-Optional variables for the ShareDB smoke test are `WANDERLOG_SMOKE_DAY`, such
-as `day 1` or `2026-04-02`, and `WANDERLOG_SMOKE_HEADING` for the replacement
-heading. Do not run this against a trip whose current day heading matters.
+You can choose the day with `WANDERLOG_SMOKE_DAY` (for example `day 1` or
+`2026-04-02`) and the new heading with `WANDERLOG_SMOKE_HEADING`.
 
-Inspect package contents before publishing:
+Before publishing, check what goes into the package:
 
 ```bash
 npm pack --dry-run
