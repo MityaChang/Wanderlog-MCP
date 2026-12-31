@@ -3,6 +3,7 @@ import { z } from "zod";
 import { defineTool, readHints } from "./define.js";
 import {
   formatGuideSearchResult,
+  formatPlaceDetailsResult,
   formatPlaceSearchResult,
   formatTripDetailResult,
 } from "./format.js";
@@ -24,6 +25,21 @@ export const discoveryTools = [
     annotations: readHints({ idempotent: false }),
     run: async (client, input) =>
       formatPlaceSearchResult(input.query, await client.searchPlaces(input)),
+  }),
+  defineTool({
+    name: "wanderlog_get_place_details",
+    title: "Get Wanderlog place details",
+    description:
+      "Get a place's address, rating, opening hours, website, phone and Google Maps link by its placeId from wanderlog_search_places.",
+    input: {
+      placeId: z
+        .string()
+        .min(1)
+        .describe("Place ID from wanderlog_search_places."),
+    },
+    annotations: readHints(),
+    run: async (client, { placeId }) =>
+      formatPlaceDetailsResult(await client.getPlaceDetails(placeId)),
   }),
   defineTool({
     name: "wanderlog_search_guides",

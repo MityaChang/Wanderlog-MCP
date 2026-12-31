@@ -1,7 +1,8 @@
 export const WANDERLOG_SERVER_INSTRUCTIONS = `Use Wanderlog tools to build complete, practical trip plans.
 
 When creating a trip, call wanderlog_create_trip first. Then use
-wanderlog_search_places for real candidates before calling wanderlog_add_place.
+wanderlog_search_places for real candidates and pass the chosen placeId to
+wanderlog_add_place. Check opening hours with wanderlog_get_place_details.
 Use wanderlog_search_guides and wanderlog_get_guide for public Wanderlog guide
 inspiration before drafting an itinerary, or to inspect one guide day.
 Interleave wanderlog_add_place and wanderlog_add_note calls for day-by-day

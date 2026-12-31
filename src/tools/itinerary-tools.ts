@@ -15,10 +15,22 @@ export const itineraryTools = [
     name: "wanderlog_add_place",
     title: "Add Wanderlog place",
     description:
-      "Add a place to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading.",
+      "Add a real place (with address, map pin and photos) to one live Wanderlog day section. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading. The result names the place that was matched.",
     input: {
       tripId: tripKey,
-      place: z.string().min(1).describe("Place name to add to the trip."),
+      place: z
+        .string()
+        .min(1)
+        .describe(
+          "Place name. Without placeId, the top Wanderlog match near the trip destination is added.",
+        ),
+      placeId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
+        ),
       day: optionalDay,
       note: z
         .string()
@@ -52,7 +64,19 @@ export const itineraryTools = [
     description: "Add a hotel to the first live Wanderlog day section.",
     input: {
       tripId: tripKey,
-      hotel: z.string().min(1).describe("Hotel name to add."),
+      hotel: z
+        .string()
+        .min(1)
+        .describe(
+          "Hotel name. Without placeId, the top Wanderlog match near the trip destination is added.",
+        ),
+      placeId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe(
+          "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
+        ),
       checkIn: isoDate("Check-in date, YYYY-MM-DD."),
       checkOut: isoDate("Check-out date, YYYY-MM-DD."),
     },
