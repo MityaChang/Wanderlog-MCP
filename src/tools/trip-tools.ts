@@ -10,6 +10,7 @@ import {
 } from "./define.js";
 import {
   formatCreatedTripResult,
+  formatDayRouteResult,
   formatTripDetailResult,
   formatTripForwardingEmailResult,
   formatTripListResult,
@@ -58,6 +59,19 @@ export const tripTools = [
     annotations: readHints(),
     run: async (client, { tripId, day }) =>
       formatTripDetailResult(await requireTrip(client, tripId, { day })),
+  }),
+  defineTool({
+    name: "wanderlog_get_day_route",
+    title: "Get Wanderlog day route",
+    description:
+      "List one day's places in order with Wanderlog's travel time and distance between consecutive stops and a Google Maps directions link for each leg.",
+    input: {
+      tripId: tripKey,
+      day: z.number().int().positive().describe("Day number, starting at 1."),
+    },
+    annotations: readHints(),
+    run: async (client, { tripId, day }) =>
+      formatDayRouteResult(await client.getDayRoute(tripId, day)),
   }),
   defineTool({
     name: "wanderlog_get_trip_url",

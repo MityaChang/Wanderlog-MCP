@@ -13,6 +13,19 @@ export interface TripDetail extends TripSummary {
   lists: TripList[];
 }
 
+export interface DayRoute {
+  day: number;
+  date: string;
+  title: string | null;
+  stops: string[];
+  legs: Array<{
+    from: string;
+    to: string;
+    travel: Array<{ mode: string; duration: string; distance: string }>;
+    directionsUrl: string;
+  }>;
+}
+
 export interface TripList {
   title: string;
   items: TripItem[];

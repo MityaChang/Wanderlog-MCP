@@ -230,6 +230,7 @@ your account has no trips, it should say no Wanderlog trips were found.
 | ------------------------------------- | ----------------------------------------------------------------- |
 | `wanderlog_list_trips`                | Lists trips in your Wanderlog account.                            |
 | `wanderlog_get_trip`                  | Reads a full trip itinerary, optionally filtered to one day.      |
+| `wanderlog_get_day_route`             | Lists a day's stops with travel times and directions links.       |
 | `wanderlog_get_trip_url`              | Returns a shareable Wanderlog trip link.                          |
 | `wanderlog_get_trip_forwarding_email` | Returns a trip import email address when available.               |
 | `wanderlog_create_trip`               | Creates an empty trip from destination and dates.                 |
