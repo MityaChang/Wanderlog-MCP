@@ -256,9 +256,12 @@ export interface EditNoteInput {
   newText: string;
 }
 
-export interface RemoveNoteInput {
+export const REMOVABLE_KINDS = ["place", "note", "checklist"] as const;
+
+export interface RemoveItemInput {
   tripId: string;
-  text: string;
+  item: string;
+  kind?: (typeof REMOVABLE_KINDS)[number];
 }
 
 export interface ListExpensesInput {
@@ -310,11 +313,6 @@ export interface RenameDayInput {
   tripId: string;
   day: string;
   heading: string;
-}
-
-export interface RemovePlaceInput {
-  tripId: string;
-  place: string;
 }
 
 export interface AddSectionInput {

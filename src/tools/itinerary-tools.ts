@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { REMOVABLE_KINDS } from "../wanderlog/types.js";
+
 import {
   clockTime,
   defineTool,
@@ -127,7 +129,7 @@ export const itineraryTools = [
     name: "wanderlog_edit_note",
     title: "Edit Wanderlog note",
     description:
-      "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_note to delete a note instead.",
+      "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
     input: {
       tripId: tripKey,
       oldText: z.string().min(1).describe("Existing note text to replace."),
@@ -138,33 +140,25 @@ export const itineraryTools = [
       formatTripMutationResult(await client.editNote(input)),
   }),
   defineTool({
-    name: "wanderlog_remove_note",
-    title: "Remove Wanderlog note",
-    description: "Remove one existing Wanderlog note by matching its text.",
-    input: {
-      tripId: tripKey,
-      text: z.string().min(1).describe("Note text to match and remove."),
-    },
-    annotations: writeHints({ destructive: true }),
-    run: async (client, input) =>
-      formatTripMutationResult(await client.removeNote(input)),
-  }),
-  defineTool({
-    name: "wanderlog_remove_place",
-    title: "Remove Wanderlog place",
+    name: "wanderlog_remove_item",
+    title: "Remove Wanderlog item",
     description:
-      "Remove one existing place from a live Wanderlog trip. Use an ordinal prefix (1st, 2nd, last) or a day filter (on day 2) to resolve duplicates.",
+      "Remove one place, hotel, note or checklist from a live Wanderlog trip. Places accept ordinals (\"2nd Louvre\") and day filters (\"Louvre on day 2\"); notes match their text and checklists their title. Ambiguous references list the candidates.",
     input: {
       tripId: tripKey,
-      place: z
+      item: z
         .string()
         .min(1)
         .describe(
-          "Natural-language reference to the place to remove. Supports ordinal prefixes for duplicates: '1st X', '2nd X', 'last X'. Supports day filters: 'X on day 2' or 'X on 2026-04-02'.",
+          "What to remove: a place name or reference, part of a note's text, or a checklist title.",
         ),
+      kind: z
+        .enum(REMOVABLE_KINDS)
+        .optional()
+        .describe("Only consider this kind of item. Hotels are places."),
     },
     annotations: writeHints({ destructive: true }),
     run: async (client, input) =>
-      formatTripMutationResult(await client.removePlace(input)),
+      formatTripMutationResult(await client.removeItem(input)),
   }),
 ];

@@ -108,7 +108,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "place": {
-          "description": "Place in this trip the expense belongs to. Accepts the same references as wanderlog_remove_place, e.g. "Louvre" or "2nd Louvre on day 2".",
+          "description": "Place in this trip the expense belongs to. Accepts the same place references as wanderlog_remove_item, e.g. "Louvre" or "2nd Louvre on day 2".",
           "minLength": 1,
           "type": "string",
         },
@@ -558,7 +558,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "newPlace": {
-          "description": "Place in this trip to link the expense to. Accepts the same references as wanderlog_remove_place, e.g. "Louvre" or "2nd Louvre on day 2".",
+          "description": "Place in this trip to link the expense to. Accepts the same place references as wanderlog_remove_item, e.g. "Louvre" or "2nd Louvre on day 2".",
           "minLength": 1,
           "type": "string",
         },
@@ -585,7 +585,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_note to delete a note instead.",
+    "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -949,7 +949,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Remove one existing Wanderlog note by matching its text.",
+    "description": "Remove one place, hotel, note or checklist from a live Wanderlog trip. Places accept ordinals ("2nd Louvre") and day filters ("Louvre on day 2"); notes match their text and checklists their title. Ambiguous references list the candidates.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -957,9 +957,18 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "$schema": "http://json-schema.org/draft-07/schema#",
       "additionalProperties": false,
       "properties": {
-        "text": {
-          "description": "Note text to match and remove.",
+        "item": {
+          "description": "What to remove: a place name or reference, part of a note's text, or a checklist title.",
           "minLength": 1,
+          "type": "string",
+        },
+        "kind": {
+          "description": "Only consider this kind of item. Hotels are places.",
+          "enum": [
+            "place",
+            "note",
+            "checklist",
+          ],
           "type": "string",
         },
         "tripId": {
@@ -970,48 +979,12 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       },
       "required": [
         "tripId",
-        "text",
+        "item",
       ],
       "type": "object",
     },
-    "name": "wanderlog_remove_note",
-    "title": "Remove Wanderlog note",
-  },
-  {
-    "_meta": undefined,
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": true,
-      "readOnlyHint": false,
-    },
-    "description": "Remove one existing place from a live Wanderlog trip. Use an ordinal prefix (1st, 2nd, last) or a day filter (on day 2) to resolve duplicates.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
-    "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "additionalProperties": false,
-      "properties": {
-        "place": {
-          "description": "Natural-language reference to the place to remove. Supports ordinal prefixes for duplicates: '1st X', '2nd X', 'last X'. Supports day filters: 'X on day 2' or 'X on 2026-04-02'.",
-          "minLength": 1,
-          "type": "string",
-        },
-        "tripId": {
-          "description": "Wanderlog trip key from wanderlog_list_trips.",
-          "minLength": 1,
-          "type": "string",
-        },
-      },
-      "required": [
-        "tripId",
-        "place",
-      ],
-      "type": "object",
-    },
-    "name": "wanderlog_remove_place",
-    "title": "Remove Wanderlog place",
+    "name": "wanderlog_remove_item",
+    "title": "Remove Wanderlog item",
   },
   {
     "_meta": undefined,
