@@ -189,6 +189,10 @@ Move the ramen shop from day 1 to my "Food" list.
 I'm on SQ 634 on 1 April, then the shinkansen to Kyoto on the 3rd. Add both.
 ```
 
+```text
+Add Senso-ji to my Tokyo journal for 1 April at 7:30: "Went before the crowds."
+```
+
 ## Tools
 
 The assistant picks these for you. The table is here so you know what it can
@@ -254,6 +258,18 @@ These go in the same reservation sections the Wanderlog app uses.
 | `wanderlog_edit_expense` | Changes an expense's amount, category, date or linked place. |
 | `wanderlog_remove_expense` | Deletes an expense. |
 | `wanderlog_set_budget` | Sets the trip's total budget. |
+
+### Journal
+
+The journal is the trip's travelogue: places you actually visited, with dates
+and notes. It is separate from the itinerary.
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_list_journal` | Lists the journal stops in date order. |
+| `wanderlog_add_journal_stop` | Adds a visited place with a date, time and notes. |
+| `wanderlog_edit_journal_stop` | Changes a stop's title, date, time or notes. |
+| `wanderlog_remove_journal_stop` | Deletes a stop. |
 
 When a reference such as "the Louvre" or "the note about tickets" matches more
 than one thing, the tool lists the matches and changes nothing. You can then

@@ -200,6 +200,46 @@ export interface AddRentalCarInput {
   note?: string;
 }
 
+export interface JournalStop {
+  index: number;
+  title: string;
+  date: string | null;
+  time: string | null;
+  place: string | null;
+  text: string;
+}
+
+export interface JournalReport {
+  stops: JournalStop[];
+  summary: string;
+}
+
+export interface AddJournalStopInput {
+  tripId: string;
+  place: string;
+  placeId?: string;
+  date: string;
+  time?: string;
+  title?: string;
+  text?: string;
+}
+
+export interface EditJournalStopInput {
+  tripId: string;
+  stop: string;
+  stopDate?: string;
+  title?: string;
+  date?: string;
+  time?: string;
+  text?: string;
+}
+
+export interface RemoveJournalStopInput {
+  tripId: string;
+  stop: string;
+  stopDate?: string;
+}
+
 export interface TripExpense {
   index: number;
   id: string | number | null;
