@@ -3,6 +3,8 @@ import type { JournalReport, JournalStop } from "./types.js";
 
 type RawStop = Record<string, unknown>;
 
+export const JOURNAL_STOPS_PATH = ["itinerary", "journal", "stops"];
+
 export function getJournalStops(tripPlan: unknown): RawStop[] {
   const journal =
     isRecord(tripPlan) &&

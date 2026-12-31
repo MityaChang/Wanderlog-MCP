@@ -63,6 +63,7 @@ import {
   formatUtcOffset,
   getDateTimeOffset,
   getJournalStops,
+  JOURNAL_STOPS_PATH,
   mapJournal,
 } from "./journal.js";
 import { TripMutationCache } from "./trip-cache.js";
@@ -76,8 +77,6 @@ import {
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
 const REQUEST_TIMEOUT_MS = 30_000;
-
-const JOURNAL_STOPS_PATH = ["itinerary", "journal", "stops"];
 
 const SYSTEM_SECTION_TYPES = new Set(["hotels", "flights", "transit"]);
 
