@@ -5,6 +5,7 @@ import type { TripClient, TripTool } from "./define.js";
 import { discoveryTools } from "./discovery-tools.js";
 import { expenseTools } from "./expense-tools.js";
 import { itineraryTools } from "./itinerary-tools.js";
+import { journalTools } from "./journal-tools.js";
 import { sectionTools } from "./section-tools.js";
 import { tripTools } from "./trip-tools.js";
 
@@ -15,6 +16,7 @@ export const TRIP_TOOLS: readonly TripTool[] = [
   ...discoveryTools,
   ...itineraryTools,
   ...expenseTools,
+  ...journalTools,
   ...sectionTools,
 ];
 
