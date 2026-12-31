@@ -28,27 +28,42 @@ export function strictStub<T extends object>(
   }) as T;
 }
 
+// A strict TripClient stub whose withSignal returns itself unless the test provides one.
+export function stubTripClient(client: Partial<TripClient> = {}): TripClient {
+  const strict = strictStub<TripClient>("TripClient", client);
+  const stub: TripClient = new Proxy(strict, {
+    get(target, property, receiver) {
+      if (property === "withSignal" && !("withSignal" in client)) {
+        return () => stub;
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+  return stub;
+}
+
 export function registerTools(client: Partial<TripClient> = {}): {
   handlers: Map<string, ToolHandler>;
   definitions: Map<string, ToolDefinition>;
+  requestSignal: AbortSignal;
 } {
   const handlers = new Map<string, ToolHandler>();
   const definitions = new Map<string, ToolDefinition>();
+  const requestSignal = new AbortController().signal;
   const server = {
     registerTool: (
       name: string,
       definition: ToolDefinition,
-      handler: ToolHandler,
+      handler: (input: unknown, ctx: unknown) => Promise<unknown>,
     ) => {
       definitions.set(name, definition);
-      handlers.set(name, handler);
+      handlers.set(name, (input) =>
+        handler(input, { mcpReq: { signal: requestSignal } }),
+      );
     },
   };
 
-  registerTripTools(
-    server as never,
-    strictStub<TripClient>("TripClient", client),
-  );
+  registerTripTools(server as never, stubTripClient(client));
 
-  return { handlers, definitions };
+  return { handlers, definitions, requestSignal };
 }

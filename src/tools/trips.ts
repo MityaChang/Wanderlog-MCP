@@ -31,7 +31,8 @@ export function registerTripTools(
         inputSchema: z.strictObject(tool.input),
         annotations: tool.annotations,
       },
-      (input) => tool.run(client, input),
+      (input, ctx) =>
+        tool.run(client.withSignal(ctx.mcpReq.signal), input),
     );
   }
 }

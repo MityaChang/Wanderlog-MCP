@@ -71,23 +71,35 @@ export function getTripPath(tripId: string): string {
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-export class WanderlogClient {
-  private readonly fetchImpl: FetchLike;
-  private readonly tripMutationCache: TripMutationCache;
-  private userId: Promise<number> | null = null;
+type ClientSession = { userId: Promise<number> | null };
 
+export class WanderlogClient {
   constructor(
     private readonly config: ServerConfig,
-    fetchImpl: FetchLike = fetch,
-    tripMutationCache: TripMutationCache = TripMutationCache.fromConfig(config),
-  ) {
-    this.fetchImpl = fetchImpl;
-    this.tripMutationCache = tripMutationCache;
+    private readonly fetchImpl: FetchLike = fetch,
+    private readonly tripMutationCache = TripMutationCache.fromConfig(config),
+    private readonly session: ClientSession = { userId: null },
+    private readonly signal?: AbortSignal,
+  ) {}
+
+  /**
+   * A client for one tool call: its HTTP requests abort when the call is
+   * cancelled. ShareDB writes ignore the signal, since a sent op cannot be
+   * taken back safely.
+   */
+  withSignal(signal: AbortSignal): WanderlogClient {
+    return new WanderlogClient(
+      this.config,
+      this.fetchImpl,
+      this.tripMutationCache,
+      this.session,
+      signal,
+    );
   }
 
   // Wanderlog's server rejects the whole trip document if a block lacks addedBy.
   private async getAuthor(): Promise<BlockAuthor> {
-    this.userId ??= this.request("GET", "/api/user").then((raw) => {
+    this.session.userId ??= this.request("GET", "/api/user").then((raw) => {
       const user = isRecord(raw) && isRecord(raw.user) ? raw.user : null;
       if (typeof user?.id !== "number") {
         throw new Error(
@@ -96,10 +108,10 @@ export class WanderlogClient {
       }
       return user.id;
     });
-    this.userId.catch(() => {
-      this.userId = null;
+    this.session.userId.catch(() => {
+      this.session.userId = null;
     });
-    return { type: "user", userId: await this.userId };
+    return { type: "user", userId: await this.session.userId };
   }
 
   async listTrips(): Promise<TripSummary[]> {
@@ -1175,7 +1187,12 @@ export class WanderlogClient {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal: this.signal
+        ? AbortSignal.any([
+            this.signal,
+            AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+          ])
+        : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     }).catch((error: unknown) => {
       if (error instanceof Error && error.name === "TimeoutError") {
         throw new Error(
