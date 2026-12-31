@@ -58,12 +58,14 @@ import {
   isRecord,
   normalizeSearchText,
 } from "./snapshot.js";
+import {
+  appendToSystemSection,
+  SYSTEM_SECTION_TYPES,
+} from "./system-sections.js";
 
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
 const REQUEST_TIMEOUT_MS = 30_000;
-
-const SYSTEM_SECTION_TYPES = new Set(["hotels", "flights", "transit"]);
 
 export function getTripPath(tripId: string): string {
   return `/api/tripPlans/${encodeURIComponent(tripId)}?clientSchemaVersion=2&registerView=true`;
@@ -446,29 +448,26 @@ export class WanderlogClient {
       input.placeId,
     );
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = findBlockTarget(snapshot, {});
-      const blocks = getSectionBlocks(match.section);
-
-      const ops: Json0Op[] = [
+      const { op, heading } = appendToSystemSection(
+        getItinerarySections(snapshot),
+        "hotels",
         {
-          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-          li: {
-            ...createPlaceBlock(place, author),
-            hotel: {
-              checkIn: input.checkIn,
-              checkOut: input.checkOut,
-              travelerNames: [],
-              confirmationNumber: null,
-            },
+          ...createPlaceBlock(place, author),
+          hotel: {
+            checkIn: input.checkIn,
+            checkOut: input.checkOut,
+            travelerNames: [],
+            confirmationNumber: null,
           },
         },
-      ];
+        createMutationId(),
+      );
 
       return {
-        ops,
+        ops: [op],
         result: {
           tripId: input.tripId,
-          message: `Added ${describePlace(place.data)} to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added ${describePlace(place.data)} to ${heading} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
