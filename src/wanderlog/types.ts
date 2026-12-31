@@ -63,6 +63,21 @@ export interface PlaceSearchResult {
   description: string | null;
 }
 
+export interface PlaceDetails {
+  placeId: string;
+  name: string;
+  address: string | null;
+  location: { lat: number; lng: number } | null;
+  rating: number | null;
+  ratingCount: number | null;
+  website: string | null;
+  phone: string | null;
+  openingHours: string[];
+  types: string[];
+  googleMapsUrl: string | null;
+  businessStatus: string | null;
+}
+
 export interface SearchGuidesInput {
   destination: string;
 }
@@ -142,6 +157,7 @@ export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
 export interface AddPlaceInput {
   tripId: string;
   place: string;
+  placeId?: string;
   day?: string;
   note?: string;
   startTime?: string;
@@ -157,6 +173,7 @@ export interface AddNoteInput {
 export interface AddHotelInput {
   tripId: string;
   hotel: string;
+  placeId?: string;
   checkIn: string;
   checkOut: string;
 }

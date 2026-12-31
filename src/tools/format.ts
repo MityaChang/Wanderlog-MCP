@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type {
   CreatedTrip,
   GuideSearchResult,
+  PlaceDetails,
   PlaceSearchResult,
   TripDay,
   TripDetail,
@@ -57,6 +58,31 @@ export function formatPlaceSearchResult(
       },
     ],
     structuredContent: { places },
+  };
+}
+
+export function formatPlaceDetailsResult(
+  place: PlaceDetails,
+): CallToolResult {
+  const lines = [
+    place.name,
+    place.address && `Address: ${place.address}`,
+    place.rating !== null &&
+      `Rating: ${place.rating}${place.ratingCount !== null ? ` (${place.ratingCount} reviews)` : ""}`,
+    place.website && `Website: ${place.website}`,
+    place.phone && `Phone: ${place.phone}`,
+    place.businessStatus &&
+      place.businessStatus !== "OPERATIONAL" &&
+      `Status: ${place.businessStatus}`,
+    place.googleMapsUrl && `Google Maps: ${place.googleMapsUrl}`,
+    ...(place.openingHours.length > 0
+      ? ["Opening hours:", ...place.openingHours.map((line) => `- ${line}`)]
+      : []),
+  ].filter((line): line is string => typeof line === "string");
+
+  return {
+    content: [{ type: "text", text: lines.join("\n") }],
+    structuredContent: { place },
   };
 }
 

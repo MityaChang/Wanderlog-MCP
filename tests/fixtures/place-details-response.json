@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "data": {
+    "name": "Louvre Museum",
+    "place_id": "ChIJD3uTd9hx5kcR1IQvGfr8dbk",
+    "geometry": {
+      "location": {
+        "lat": 48.8606111,
+        "lng": 2.337644
+      }
+    },
+    "formatted_address": "75001 Paris, France",
+    "rating": 4.7,
+    "user_ratings_total": 312000,
+    "website": "https://www.louvre.fr/",
+    "international_phone_number": "+33 1 40 20 50 50",
+    "opening_hours": {
+      "weekday_text": [
+        "Monday: 9 AM–6 PM",
+        "Tuesday: Closed",
+        "Wednesday: 9 AM–9 PM",
+        "Thursday: 9 AM–6 PM",
+        "Friday: 9 AM–9 PM",
+        "Saturday: 9 AM–6 PM",
+        "Sunday: 9 AM–6 PM"
+      ],
+      "periods": []
+    },
+    "vicinity": "Paris",
+    "types": [
+      "art_museum",
+      "museum",
+      "tourist_attraction"
+    ],
+    "url": "https://maps.google.com/?ftid=0x47e671d877937b0f:0xb975fcfa192f84d4",
+    "business_status": "OPERATIONAL"
+  }
+}

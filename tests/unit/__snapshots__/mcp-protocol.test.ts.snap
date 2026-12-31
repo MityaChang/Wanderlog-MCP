@@ -156,7 +156,12 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "hotel": {
-          "description": "Hotel name to add.",
+          "description": "Hotel name. Without placeId, the top Wanderlog match near the trip destination is added.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "placeId": {
+          "description": "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
           "minLength": 1,
           "type": "string",
         },
@@ -226,7 +231,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a place to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading.",
+    "description": "Add a real place (with address, map pin and photos) to one live Wanderlog day section. Defaults to the first day; day accepts "day 2", a date, or the day's heading. The result names the place that was matched.",
     "execution": {
       "taskSupport": "forbidden",
     },
@@ -250,7 +255,12 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "place": {
-          "description": "Place name to add to the trip.",
+          "description": "Place name. Without placeId, the top Wanderlog match near the trip destination is added.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "placeId": {
+          "description": "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
           "minLength": 1,
           "type": "string",
         },
@@ -628,6 +638,36 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_get_guide",
     "title": "Get Wanderlog guide",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Get a place's address, rating, opening hours, website, phone and Google Maps link by its placeId from wanderlog_search_places.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "additionalProperties": false,
+      "properties": {
+        "placeId": {
+          "description": "Place ID from wanderlog_search_places.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "placeId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_get_place_details",
+    "title": "Get Wanderlog place details",
   },
   {
     "_meta": undefined,

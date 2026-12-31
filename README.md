@@ -234,9 +234,10 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_get_trip_forwarding_email` | Returns a trip import email address when available.               |
 | `wanderlog_create_trip`               | Creates an empty trip from destination and dates.                 |
 | `wanderlog_search_places`             | Finds real places near a latitude and longitude.                  |
-| `wanderlog_add_place`                 | Adds a place to one live Wanderlog day section.                   |
+| `wanderlog_get_place_details`         | Returns address, rating, opening hours, website and phone.        |
+| `wanderlog_add_place`                 | Adds a real place (address, map pin, photos) to a day.            |
 | `wanderlog_add_note`                  | Adds a practical note to one live day section.                    |
-| `wanderlog_add_hotel`                 | Adds a hotel to one live Wanderlog day section.                   |
+| `wanderlog_add_hotel`                 | Adds a real hotel with check-in and check-out dates.              |
 | `wanderlog_add_checklist`             | Adds a checklist to one live Wanderlog day section.               |
 | `wanderlog_add_expense`               | Adds an expense you paid, optionally linked to a place.           |
 | `wanderlog_annotate_place`            | Updates an existing live place note or time.                      |

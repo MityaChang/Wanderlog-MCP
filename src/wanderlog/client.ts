@@ -15,6 +15,7 @@ import type {
   RemovePlaceInput,
   GuideSearchResult,
   ListExpensesInput,
+  PlaceDetails,
   PlaceSearchResult,
   RawWanderlogGeo,
   RawWanderlogGuide,
@@ -153,11 +154,24 @@ export class WanderlogClient {
   }
 
   async searchPlaces(input: SearchPlacesInput): Promise<PlaceSearchResult[]> {
+    return this.autocompletePlaces(input.query, {
+      latitude: input.latitude,
+      longitude: input.longitude,
+    });
+  }
+
+  async getPlaceDetails(placeId: string): Promise<PlaceDetails> {
+    return mapPlaceDetails(await this.fetchPlaceData(placeId));
+  }
+
+  private async autocompletePlaces(
+    query: string,
+    location: { latitude: number; longitude: number } | null,
+  ): Promise<PlaceSearchResult[]> {
     const request = {
-      input: input.query,
+      input: query,
       sessiontoken: crypto.randomUUID(),
-      location: { latitude: input.latitude, longitude: input.longitude },
-      radius: 15000,
+      ...(location && { location, radius: 15000 }),
       language: "en",
     };
     const raw = (await this.request(
@@ -231,12 +245,17 @@ export class WanderlogClient {
 
   async addPlace(input: AddPlaceInput): Promise<TripMutationResult> {
     const author = await this.getAuthor();
+    const place = await this.resolvePlace(
+      input.tripId,
+      input.place,
+      input.placeId,
+    );
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
       const match = input.day
         ? findDaySection(snapshot, input.day)
         : findFirstDaySection(snapshot);
       const blocks = getSectionBlocks(match.section);
-      const placeBlock = createPlaceBlock(input, author);
+      const placeBlock = createPlaceBlock(place, author, input);
 
       const ops: Json0Op[] = [
         {
@@ -249,7 +268,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added ${input.place} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added ${describePlace(place.data)} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -289,6 +308,11 @@ export class WanderlogClient {
     }
 
     const author = await this.getAuthor();
+    const place = await this.resolvePlace(
+      input.tripId,
+      input.hotel,
+      input.placeId,
+    );
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
       const match = findFirstDaySection(snapshot);
       const blocks = getSectionBlocks(match.section);
@@ -297,11 +321,13 @@ export class WanderlogClient {
         {
           p: ["itinerary", "sections", match.index, "blocks", blocks.length],
           li: {
-            ...createPlaceBlock(
-              { tripId: input.tripId, place: input.hotel },
-              author,
-            ),
-            hotel: { checkIn: input.checkIn, checkOut: input.checkOut },
+            ...createPlaceBlock(place, author),
+            hotel: {
+              checkIn: input.checkIn,
+              checkOut: input.checkOut,
+              travelerNames: [],
+              confirmationNumber: null,
+            },
           },
         },
       ];
@@ -310,7 +336,7 @@ export class WanderlogClient {
         ops,
         result: {
           tripId: input.tripId,
-          message: `Added ${input.hotel} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+          message: `Added ${describePlace(place.data)} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -818,6 +844,75 @@ export class WanderlogClient {
     });
   }
 
+  private async resolvePlace(
+    tripId: string,
+    query: string,
+    placeId: string | undefined,
+  ): Promise<ResolvedPlace> {
+    let id = placeId;
+    if (!id) {
+      const location = await this.getTripLocation(tripId);
+      const [top] = await this.autocompletePlaces(query, location);
+      id = top?.id;
+    }
+    if (!id) {
+      throw new Error(
+        `No Wanderlog place found for "${query}". Use wanderlog_search_places to find it and pass its placeId.`,
+      );
+    }
+    const data = await this.fetchPlaceData(id);
+    return { data, imageKeys: await this.fetchImageKeys(id, data) };
+  }
+
+  private async getTripLocation(
+    tripId: string,
+  ): Promise<{ latitude: number; longitude: number } | null> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    const geo =
+      isRecord(raw) && isRecord(raw.resources) && isRecord(raw.resources.geo)
+        ? raw.resources.geo
+        : null;
+    return typeof geo?.latitude === "number" &&
+      typeof geo.longitude === "number"
+      ? { latitude: geo.latitude, longitude: geo.longitude }
+      : null;
+  }
+
+  private async fetchPlaceData(
+    placeId: string,
+  ): Promise<Record<string, unknown>> {
+    const raw = await this.request(
+      "GET",
+      `/api/placesAPI/getPlaceDetails/v2?placeId=${encodeURIComponent(placeId)}&language=en`,
+    );
+    const data = isRecord(raw) && isRecord(raw.data) ? raw.data : null;
+    if (typeof data?.name !== "string") {
+      throw new Error(
+        `Wanderlog has no details for place "${placeId}". Check the placeId from wanderlog_search_places.`,
+      );
+    }
+    return data;
+  }
+
+  private async fetchImageKeys(
+    placeId: string,
+    place: Record<string, unknown>,
+  ): Promise<string[]> {
+    // Thumbnails are cosmetic; a failed photo lookup must not block the add.
+    try {
+      const raw = await this.request(
+        "POST",
+        `/api/placePhotos/${encodeURIComponent(placeId)}`,
+        { place },
+      );
+      return isRecord(raw) && Array.isArray(raw.data)
+        ? raw.data.filter((key): key is string => typeof key === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
   private async request(
     method: "GET" | "POST",
     path: string,
@@ -1116,16 +1211,64 @@ function createBlock(
   return { id: createMutationId(), type, addedBy: author, attachments: [] };
 }
 
+type ResolvedPlace = { data: Record<string, unknown>; imageKeys: string[] };
+
+// Mirrors the place blocks the Wanderlog app writes (seen in the sandbox).
 function createPlaceBlock(
-  input: AddPlaceInput,
+  place: ResolvedPlace,
   author: BlockAuthor,
+  extras: { note?: string; startTime?: string; endTime?: string } = {},
 ): Record<string, unknown> {
   return {
     ...createBlock("place", author),
-    place: { name: input.place },
-    text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
-    ...(input.startTime !== undefined && { startTime: input.startTime }),
-    ...(input.endTime !== undefined && { endTime: input.endTime }),
+    place: place.data,
+    text: { ops: [{ insert: `${extras.note ?? ""}\n` }] },
+    imageSize: "small",
+    upvotedBy: [],
+    travelMode: null,
+    imageKeys: place.imageKeys,
+    ...(extras.startTime !== undefined && { startTime: extras.startTime }),
+    ...(extras.endTime !== undefined && { endTime: extras.endTime }),
+  };
+}
+
+function describePlace(place: Record<string, unknown>): string {
+  return typeof place.formatted_address === "string"
+    ? `${String(place.name)} (${place.formatted_address})`
+    : String(place.name);
+}
+
+function mapPlaceDetails(place: Record<string, unknown>): PlaceDetails {
+  const location =
+    isRecord(place.geometry) && isRecord(place.geometry.location)
+      ? place.geometry.location
+      : null;
+  const hours = isRecord(place.opening_hours)
+    ? place.opening_hours.weekday_text
+    : null;
+  const text = (value: unknown) => (typeof value === "string" ? value : null);
+  const number = (value: unknown) =>
+    typeof value === "number" ? value : null;
+  return {
+    placeId: String(place.place_id),
+    name: String(place.name),
+    address: text(place.formatted_address),
+    location:
+      typeof location?.lat === "number" && typeof location.lng === "number"
+        ? { lat: location.lat, lng: location.lng }
+        : null,
+    rating: number(place.rating),
+    ratingCount: number(place.user_ratings_total),
+    website: text(place.website),
+    phone: text(place.international_phone_number),
+    openingHours: Array.isArray(hours)
+      ? hours.filter((line): line is string => typeof line === "string")
+      : [],
+    types: Array.isArray(place.types)
+      ? place.types.filter((type): type is string => typeof type === "string")
+      : [],
+    googleMapsUrl: text(place.url),
+    businessStatus: text(place.business_status),
   };
 }
 
