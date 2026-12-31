@@ -73,9 +73,14 @@ function createFactory(
   return (tripId) => clients[tripId] ?? clients.default!;
 }
 
+function setTitle(title: string) {
+  return () => ({ ops: [{ p: ["title"], oi: title }], result: title });
+}
+
 async function flushQueuedSubmit(): Promise<void> {
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let tick = 0; tick < 10; tick += 1) {
+    await Promise.resolve();
+  }
 }
 
 describe("TripMutationCache", () => {
@@ -93,14 +98,14 @@ describe("TripMutationCache", () => {
     expect(client.subscribeCount).toBe(1);
   });
 
-  it("serializes submits for the same trip and applies accepted ops locally", async () => {
+  it("serializes edits for the same trip and applies accepted ops locally", async () => {
     const started: string[] = [];
     const client = new FakeTripMutationClient({ title: "Draft" }, started);
     const cache = new TripMutationCache(createFactory({ default: client }));
     await cache.getSnapshot("trip-1");
 
-    const first = cache.submit("trip-1", [{ p: ["title"], oi: "First" }]);
-    const second = cache.submit("trip-1", [{ p: ["title"], oi: "Second" }]);
+    const first = cache.edit("trip-1", setTitle("First"));
+    const second = cache.edit("trip-1", setTitle("Second"));
 
     await flushQueuedSubmit();
 
@@ -110,13 +115,13 @@ describe("TripMutationCache", () => {
     expect(started).toEqual(["First", "Second"]);
     client.releaseSubmit.shift()?.();
 
-    await expect(second).resolves.toEqual({ title: "Second" });
+    await expect(second).resolves.toBe("Second");
     await expect(cache.getSnapshot("trip-1")).resolves.toEqual({
       title: "Second",
     });
   });
 
-  it("allows submits for different trips to run in parallel", async () => {
+  it("allows edits for different trips to run in parallel", async () => {
     const started: string[] = [];
     const firstClient = new FakeTripMutationClient({ title: "A" }, started);
     const secondClient = new FakeTripMutationClient({ title: "B" }, started);
@@ -128,8 +133,8 @@ describe("TripMutationCache", () => {
       cache.getSnapshot("trip-1"),
       cache.getSnapshot("trip-2"),
     ]);
-    const first = cache.submit("trip-1", [{ p: ["title"], oi: "A1" }]);
-    const second = cache.submit("trip-2", [{ p: ["title"], oi: "B1" }]);
+    const first = cache.edit("trip-1", setTitle("A1"));
+    const second = cache.edit("trip-2", setTitle("B1"));
 
     await flushQueuedSubmit();
 
@@ -159,7 +164,7 @@ describe("TripMutationCache", () => {
     const cache = new TripMutationCache(createFactory({ default: client }));
     await cache.getSnapshot("trip-1");
 
-    const submission = cache.submit("trip-1", [{ p: ["title"], oi: "Live" }]);
+    const submission = cache.edit("trip-1", setTitle("Live"));
     await flushQueuedSubmit();
     client.releaseSubmit.shift()?.();
 

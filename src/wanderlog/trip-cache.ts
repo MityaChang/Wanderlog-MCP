@@ -1,5 +1,5 @@
 import { applyJson0, type Json0Op } from "../ot/apply.js";
-import { ShareDbClient } from "./sharedb.js";
+import { ShareDbClient, ShareDbError } from "./sharedb.js";
 import type { ServerConfig } from "../config.js";
 
 export interface TripMutationClient {
@@ -11,6 +11,10 @@ export interface TripMutationClient {
 }
 
 export type TripMutationClientFactory = (tripId: string) => TripMutationClient;
+
+export type EditPlan<T> = (snapshot: unknown) => { ops: Json0Op[]; result: T };
+
+const MAX_NOT_APPLIED_RETRIES = 2;
 
 type CacheEntry = {
   client: TripMutationClient;
@@ -32,18 +36,36 @@ export class TripMutationCache {
     return (await this.ensureEntry(tripId)).snapshot;
   }
 
-  async submit(tripId: string, ops: Json0Op[]): Promise<unknown> {
+  /**
+   * Plans and submits one change under a per-trip lock, so the plan always
+   * sees the latest snapshot and one tool call sends exactly one op batch.
+   * Retries only when Wanderlog confirms the op was not applied.
+   */
+  async edit<T>(tripId: string, plan: EditPlan<T>): Promise<T> {
     return this.withSubmitQueue(tripId, async () => {
-      const entry = await this.ensureEntry(tripId);
-      try {
-        await entry.client.submit(ops);
-        entry.snapshot = applyJson0(entry.snapshot, ops);
-      } catch (error) {
-        // The live document may now differ from the cached copy; re-subscribe on next use.
-        this.evict(tripId, entry.client);
-        throw error;
+      for (let attempt = 1; ; attempt += 1) {
+        const entry = await this.ensureEntry(tripId);
+        const { ops, result } = plan(entry.snapshot);
+        if (ops.length === 0) {
+          return result;
+        }
+        try {
+          await entry.client.submit(ops);
+          entry.snapshot = applyJson0(entry.snapshot, ops);
+          return result;
+        } catch (error) {
+          // The live document may now differ from the cached copy; re-subscribe on next use.
+          this.evict(tripId, entry.client);
+          if (!isNotApplied(error)) {
+            throw error;
+          }
+          if (attempt > MAX_NOT_APPLIED_RETRIES) {
+            throw new Error(
+              `Wanderlog did not apply the change after ${attempt} attempts (${error.message}). Check the trip with wanderlog_get_trip and try again.`,
+            );
+          }
+        }
       }
-      return entry.snapshot;
     });
   }
 
@@ -121,4 +143,10 @@ export class TripMutationCache {
     );
     return next;
   }
+}
+
+function isNotApplied(error: unknown): error is ShareDbError {
+  return (
+    error instanceof ShareDbError && error.code === "ERR_OT_OP_NOT_APPLIED"
+  );
 }
