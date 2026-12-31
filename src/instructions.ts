@@ -19,7 +19,9 @@ only when the user asks
 to change an existing live Wanderlog trip. Add lodging with wanderlog_add_hotel
 when requested. Add a pre-trip checklist or day checklist with
 wanderlog_add_checklist for documents, tickets, currency, offline maps,
-reservations, and day-specific tasks.
+reservations, and day-specific tasks. Record places the user has visited in
+the trip journal with wanderlog_add_journal_stop; wanderlog_list_journal,
+wanderlog_edit_journal_stop, and wanderlog_remove_journal_stop manage it.
 
 Organize itineraries by day. Interleave places with practical notes instead of
 returning a flat list of pins. Ask for clarification before deleting or editing

@@ -2,6 +2,7 @@ import type {
   AddChecklistInput,
   AddExpenseInput,
   AddHotelInput,
+  AddJournalStopInput,
   AddNoteInput,
   AddPlaceInput,
   AddSectionInput,
@@ -11,11 +12,13 @@ import type {
   CreateTripInput,
   DeleteSectionInput,
   EditExpenseInput,
+  EditJournalStopInput,
   ExpenseReport,
   EditNoteInput,
   GuideSearchResult,
   HotelOffer,
   HotelSearchResult,
+  JournalReport,
   ListExpensesInput,
   MovePlaceInput,
   PlaceDetails,
@@ -28,6 +31,7 @@ import type {
   RenameDayInput,
   RemoveExpenseInput,
   RemoveItemInput,
+  RemoveJournalStopInput,
   ReorderSectionInput,
   SetBudgetInput,
   SortDayInput,
@@ -51,6 +55,16 @@ import type {
 import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
 import { findDaySections, listDaySections } from "./itinerary.js";
+import {
+  buildDateTime,
+  chronologicalIndex,
+  createJournalStop,
+  findJournalStop,
+  formatUtcOffset,
+  getDateTimeOffset,
+  getJournalStops,
+  mapJournal,
+} from "./journal.js";
 import { TripMutationCache } from "./trip-cache.js";
 import { type PlaceRefMatch, resolvePlaceRef } from "./resolvers/place-ref.js";
 import {
@@ -62,6 +76,8 @@ import {
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
 const REQUEST_TIMEOUT_MS = 30_000;
+
+const JOURNAL_STOPS_PATH = ["itinerary", "journal", "stops"];
 
 const SYSTEM_SECTION_TYPES = new Set(["hotels", "flights", "transit"]);
 
@@ -1100,11 +1116,134 @@ export class WanderlogClient {
     });
   }
 
+  async listJournal(tripId: string): Promise<JournalReport> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    return mapJournal(isRecord(raw) ? raw.tripPlan : null);
+  }
+
+  async addJournalStop(
+    input: AddJournalStopInput,
+  ): Promise<TripMutationResult> {
+    const { data: place } = await this.resolvePlaceData(
+      input.tripId,
+      input.place,
+      input.placeId,
+    );
+    const offset = await this.getTripUtcOffset(input.tripId, place.place_id);
+    const time = input.time ?? "10:00";
+    const dateTime = buildDateTime(input.date, time, offset ?? "+00:00");
+    const title = input.title ?? String(place.name);
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const stops = getJournalStops(snapshot);
+      const stop = createJournalStop({
+        id: createMutationId(),
+        title,
+        dateTime,
+        place,
+        text: input.text ?? "",
+      });
+      const utcNote = offset
+        ? ""
+        : " The trip has no timezone data, so the time is stored as UTC.";
+      return {
+        ops: [
+          {
+            p: [...JOURNAL_STOPS_PATH, chronologicalIndex(stops, dateTime)],
+            li: stop,
+          },
+        ],
+        result: {
+          tripId: input.tripId,
+          message: `Added journal stop "${title}" on ${input.date} at ${time} to ${getSnapshotTitle(snapshot)}.${utcNote}`,
+        },
+      };
+    });
+  }
+
+  async editJournalStop(
+    input: EditJournalStopInput,
+  ): Promise<TripMutationResult> {
+    const { title, date, time, text } = input;
+    if ([title, date, time, text].every((value) => value === undefined)) {
+      throw new Error(
+        "Nothing to change. Pass at least one of title, date, time or text.",
+      );
+    }
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const stops = getJournalStops(snapshot);
+      const { index, stop } = findJournalStop(
+        stops,
+        input.stop,
+        input.stopDate,
+      );
+      const current = typeof stop.dateTime === "string" ? stop.dateTime : "";
+      const dateTime = buildDateTime(
+        date ?? current.slice(0, 10),
+        time ?? current.slice(11, 16),
+        getDateTimeOffset(current) ?? "+00:00",
+      );
+      const updated = {
+        ...stop,
+        dateTime,
+        ...(title === undefined ? {} : { title }),
+        ...(text === undefined ? {} : { text: { ops: [{ insert: text }] } }),
+      };
+      const target =
+        date === undefined && time === undefined
+          ? index
+          : chronologicalIndex(
+              stops.filter((_, other) => other !== index),
+              dateTime,
+            );
+
+      return {
+        ops: [
+          { p: [...JOURNAL_STOPS_PATH, index], ld: stop },
+          { p: [...JOURNAL_STOPS_PATH, target], li: updated },
+        ],
+        result: {
+          tripId: input.tripId,
+          message: `Updated journal stop "${String(updated.title)}" in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async removeJournalStop(
+    input: RemoveJournalStopInput,
+  ): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const { index, stop } = findJournalStop(
+        getJournalStops(snapshot),
+        input.stop,
+        input.stopDate,
+      );
+      return {
+        ops: [{ p: [...JOURNAL_STOPS_PATH, index], ld: stop }],
+        result: {
+          tripId: input.tripId,
+          message: `Removed journal stop "${String(stop.title)}" from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
   private async resolvePlace(
     tripId: string,
     query: string,
     placeId: string | undefined,
   ): Promise<ResolvedPlace> {
+    const { id, data } = await this.resolvePlaceData(tripId, query, placeId);
+    return { data, imageKeys: await this.fetchImageKeys(id, data) };
+  }
+
+  private async resolvePlaceData(
+    tripId: string,
+    query: string,
+    placeId: string | undefined,
+  ): Promise<{ id: string; data: Record<string, unknown> }> {
     let id = placeId;
     if (!id) {
       const location = await this.getTripLocation(tripId);
@@ -1116,8 +1255,28 @@ export class WanderlogClient {
         `No Wanderlog place found for "${query}". Use wanderlog_search_places to find it and pass its placeId.`,
       );
     }
-    const data = await this.fetchPlaceData(id);
-    return { data, imageKeys: await this.fetchImageKeys(id, data) };
+    return { id, data: await this.fetchPlaceData(id) };
+  }
+
+  // Wanderlog keeps a UTC offset (minutes) for each place in the trip.
+  private async getTripUtcOffset(
+    tripId: string,
+    placeId: unknown,
+  ): Promise<string | null> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    const metadata =
+      isRecord(raw) &&
+      isRecord(raw.resources) &&
+      Array.isArray(raw.resources.placeMetadata)
+        ? raw.resources.placeMetadata.filter(
+            (entry): entry is Record<string, unknown> =>
+              isRecord(entry) && typeof entry.utcOffset === "number",
+          )
+        : [];
+    const entry =
+      metadata.find((candidate) => candidate.placeId === placeId) ??
+      metadata[0];
+    return entry ? formatUtcOffset(entry.utcOffset as number) : null;
   }
 
   private async getTripLocation(
