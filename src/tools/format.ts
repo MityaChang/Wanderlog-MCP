@@ -5,6 +5,7 @@ import type {
   DayRoute,
   GuideSearchResult,
   HotelSearchResult,
+  JournalReport,
   PlaceDetails,
   PlaceSearchResult,
   TripDay,
@@ -229,6 +230,44 @@ export function formatExpenseListResult(
           `Totals: ${totals}`,
           budgetLine,
         ].join("\n"),
+      },
+    ],
+    structuredContent: { ...report },
+  };
+}
+
+export function formatJournalResult(
+  tripId: string,
+  report: JournalReport,
+): CallToolResult {
+  const summary = report.summary ? `\nSummary: ${report.summary}` : "";
+  if (report.stops.length === 0) {
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Trip ${tripId} has no journal stops yet. Add one with wanderlog_add_journal_stop.${summary}`,
+        },
+      ],
+      structuredContent: { ...report },
+    };
+  }
+
+  const noun = report.stops.length === 1 ? "stop" : "stops";
+  const lines = report.stops.map((stop) => {
+    const place =
+      stop.place && stop.place !== stop.title ? ` at ${stop.place}` : "";
+    const text = stop.text ? `: ${stop.text}` : "";
+    return `${stop.index}. ${stop.date} ${stop.time} ${stop.title}${place}${text}`;
+  });
+  return {
+    content: [
+      {
+        type: "text",
+        text: [
+          `${report.stops.length} journal ${noun} for trip ${tripId}:`,
+          ...lines,
+        ].join("\n") + summary,
       },
     ],
     structuredContent: { ...report },
