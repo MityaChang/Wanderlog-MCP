@@ -11,11 +11,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a checklist to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -66,11 +65,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a budget expense to a live Wanderlog trip, paid by you. Optionally link it to a place in the trip.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -143,11 +141,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a hotel to the first live Wanderlog day section.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "checkIn": {
@@ -196,11 +193,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -242,11 +238,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a real place (with address, map pin and photos) to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead. The result names the place that was matched.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -308,11 +303,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Add a new custom section to a live Wanderlog trip itinerary. Sections group places, notes, and other blocks thematically. The new section is empty; add content with wanderlog_add_place, wanderlog_add_note, or wanderlog_add_checklist.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "afterSection": {
@@ -347,11 +341,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Update an existing Wanderlog place with a note or time. Replaces the place's current note or times.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "endTime": {
@@ -398,11 +391,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Create a new Wanderlog trip with destination and dates. Returns the new trip key; then add content with wanderlog_add_place and wanderlog_add_note.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "destination": {
@@ -454,11 +446,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Permanently deletes a custom section and all its blocks from a live Wanderlog trip. Day sections, the default place list, and system sections (hotels, flights, transit) are protected and cannot be deleted with this tool.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "section": {
@@ -490,11 +481,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Edit one live Wanderlog budget expense.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -586,11 +576,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "newText": {
@@ -627,11 +616,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "List one day's places in order with Wanderlog's travel time and distance between consecutive stops and a Google Maps directions link for each leg.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -664,11 +652,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Read a public Wanderlog guide returned by wanderlog_search_guides.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -700,11 +687,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Get a place's address, rating, opening hours, website, phone and Google Maps link by its placeId from wanderlog_search_places.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "placeId": {
@@ -730,11 +716,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "View a full Wanderlog itinerary, or filter to one day. Returns each day's places and notes with times; long trips are cut short with a hint to read the remaining days with the day filter.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -766,11 +751,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Get a trip's trip+<id>@wanderlog.com import address.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "tripId": {
@@ -796,11 +780,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Get a shareable wanderlog.com link for a trip.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "tripId": {
@@ -826,11 +809,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "List live budget expenses for a Wanderlog trip. Returns each expense's amount, category, date, linked place and whether you paid, plus totals by category and spending against the trip budget.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -877,11 +859,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "List trips in the authenticated Wanderlog account. Returns each trip's key, title, dates and URL; pass the key as tripId to the other tools.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {},
       "type": "object",
@@ -898,11 +879,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Move a place to another day or list, or to a new position within its current one. Accepts the same place references as wanderlog_remove_item.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "place": {
@@ -950,11 +930,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Remove one live Wanderlog budget expense.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -1002,11 +981,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Remove one place, hotel, note or checklist from a live Wanderlog trip. Places accept ordinals ("2nd Louvre") and day filters ("Louvre on day 2"); notes match their text and checklists their title. Ambiguous references list the candidates.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "item": {
@@ -1047,11 +1025,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Rename the heading for one live Wanderlog day section.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -1088,11 +1065,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Move a custom list to a new position among the trip's custom lists. Days, "Notes" and "Places to visit" keep their places.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "position": {
@@ -1131,11 +1107,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Find public Wanderlog guides for a destination.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "destination": {
@@ -1161,11 +1136,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Compare hotel and rental offers for a destination and dates. Returns nightly and total prices in your Wanderlog account currency, ratings, free cancellation and a booking link. Add one to a trip with wanderlog_add_hotel.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "adults": {
@@ -1246,11 +1220,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": true,
     },
     "description": "Find real-world places near a latitude and longitude. Returns place names and place IDs; add one to a trip with wanderlog_add_place.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "latitude": {
@@ -1286,11 +1259,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Set a live Wanderlog trip's total budget, replacing the current amount. wanderlog_list_expenses reports spending against it.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "amount": {
@@ -1329,11 +1301,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Sort a day's stops by start time. Stops without a start time, and notes, keep their positions.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "day": {
@@ -1365,11 +1336,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Renames the heading of a custom section in a live Wanderlog trip. Pass an empty string to clear the heading. Day sections, the default place list, and system sections (hotels, flights, transit) cannot be renamed with this tool.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "heading": {
@@ -1406,11 +1376,10 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "readOnlyHint": false,
     },
     "description": "Update a live Wanderlog trip date range.",
-    "execution": {
-      "taskSupport": "forbidden",
-    },
+    "execution": undefined,
+    "icons": undefined,
     "inputSchema": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "endDate": {

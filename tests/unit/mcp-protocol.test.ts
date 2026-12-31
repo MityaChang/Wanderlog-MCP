@@ -1,10 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 
 import { createServer } from "../../src/server.js";
 import type { TripDetail } from "../../src/wanderlog/types.js";
-import { strictStub, type TripClient } from "../helpers/tools.js";
+import { stubTripClient, type TripClient } from "../helpers/tools.js";
 
 function longTrip(dayCount: number): TripDetail {
   return {
@@ -36,7 +35,7 @@ function textOf(result: Awaited<ReturnType<Client["callTool"]>>): string {
 }
 
 async function connect(client: Partial<TripClient> = {}): Promise<Client> {
-  const server = createServer(strictStub<TripClient>("TripClient", client));
+  const server = createServer(stubTripClient(client));
   const [clientTransport, serverTransport] =
     InMemoryTransport.createLinkedPair();
   const mcpClient = new Client({ name: "protocol-test", version: "1.0.0" });

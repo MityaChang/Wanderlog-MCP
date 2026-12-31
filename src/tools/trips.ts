@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { TripClient, TripTool } from "./define.js";
@@ -31,7 +31,8 @@ export function registerTripTools(
         inputSchema: z.strictObject(tool.input),
         annotations: tool.annotations,
       },
-      (input) => tool.run(client, input),
+      (input, ctx) =>
+        tool.run(client.withSignal(ctx.mcpReq.signal), input),
     );
   }
 }
