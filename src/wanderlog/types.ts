@@ -164,6 +164,42 @@ export interface TripMutationResult {
   message: string;
 }
 
+export const TRANSIT_MODES = ["train", "bus", "ferry"] as const;
+
+export interface AddFlightInput {
+  tripId: string;
+  airline: string;
+  airlineName?: string;
+  flightNumber: number;
+  date: string;
+  departAirport?: string;
+  note?: string;
+}
+
+export interface AddTransitInput {
+  tripId: string;
+  mode: (typeof TRANSIT_MODES)[number];
+  from: string;
+  to: string;
+  date: string;
+  departTime?: string;
+  arriveDate?: string;
+  arriveTime?: string;
+  carrier?: string;
+  note?: string;
+}
+
+export interface AddRentalCarInput {
+  tripId: string;
+  pickUp: string;
+  pickUpDate: string;
+  pickUpTime?: string;
+  dropOff?: string;
+  dropOffDate: string;
+  dropOffTime?: string;
+  note?: string;
+}
+
 export interface TripExpense {
   index: number;
   id: string | number | null;

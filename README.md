@@ -185,6 +185,10 @@ I paid 45 for dinner at Ichiran. Add it to my Tokyo budget. How much is left?
 Move the ramen shop from day 1 to my "Food" list.
 ```
 
+```text
+I'm on SQ 634 on 1 April, then the shinkansen to Kyoto on the 3rd. Add both.
+```
+
 ## Tools
 
 The assistant picks these for you. The table is here so you know what it can
@@ -230,6 +234,16 @@ do.
 | `wanderlog_update_section` | Renames a custom list. |
 | `wanderlog_reorder_section` | Moves a custom list up or down. |
 | `wanderlog_delete_section` | Deletes a custom list and everything in it. |
+
+### Flights, trains and rental cars
+
+These go in the same reservation sections the Wanderlog app uses.
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_add_flight` | Adds a flight; Wanderlog fills in the airports and times from the flight number. |
+| `wanderlog_add_transit` | Adds a train, bus or ferry between two places. |
+| `wanderlog_add_rental_car` | Adds a rental car with pick-up and drop-off places and dates. |
 
 ### Budget
 

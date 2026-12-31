@@ -1,10 +1,13 @@
 import type {
   AddChecklistInput,
   AddExpenseInput,
+  AddFlightInput,
   AddHotelInput,
   AddNoteInput,
   AddPlaceInput,
+  AddRentalCarInput,
   AddSectionInput,
+  AddTransitInput,
   AnnotatePlaceInput,
   CreatedTrip,
   DayRoute,
@@ -61,6 +64,7 @@ import {
 import {
   appendToSystemSection,
   SYSTEM_SECTION_TYPES,
+  type SystemSectionType,
 } from "./system-sections.js";
 
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
@@ -447,30 +451,133 @@ export class WanderlogClient {
       input.hotel,
       input.placeId,
     );
-    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const { op, heading } = appendToSystemSection(
-        getItinerarySections(snapshot),
-        "hotels",
-        {
-          ...createPlaceBlock(place, author),
-          hotel: {
-            checkIn: input.checkIn,
-            checkOut: input.checkOut,
-            travelerNames: [],
-            confirmationNumber: null,
-          },
+    return this.addToSystemSection(
+      input.tripId,
+      "hotels",
+      {
+        ...createPlaceBlock(place, author),
+        hotel: {
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          travelerNames: [],
+          confirmationNumber: null,
         },
-        createMutationId(),
-      );
+      },
+      describePlace(place.data),
+    );
+  }
 
-      return {
-        ops: [op],
-        result: {
-          tripId: input.tripId,
-          message: `Added ${describePlace(place.data)} to ${heading} in ${getSnapshotTitle(snapshot)}.`,
+  async addFlight(input: AddFlightInput): Promise<TripMutationResult> {
+    const airline = input.airline.toUpperCase();
+    const legs = await this.lookUpFlightLegs(
+      airline,
+      input.flightNumber,
+      input.date,
+    );
+    const flight = `${airline} ${input.flightNumber}`;
+    const label = (leg: FlightLeg) =>
+      `${leg.depart.airport.iata} → ${leg.arrive.airport.iata}`;
+    const wanted = input.departAirport?.toUpperCase();
+    const matches = wanted
+      ? legs.filter((leg) => leg.depart.airport.iata === wanted)
+      : legs;
+
+    if (legs.length === 0) {
+      throw new Error(
+        `No ${flight} flight found on ${input.date}. Check the airline code, flight number and departure date.`,
+      );
+    }
+    if (matches.length !== 1) {
+      throw new Error(
+        `${flight} on ${input.date} has legs ${legs.map(label).join(", ")}. Pass departAirport to pick one.`,
+      );
+    }
+
+    const [leg] = matches as [FlightLeg];
+    const author = await this.getAuthor();
+    const name = input.airlineName ?? airline;
+    return this.addToSystemSection(
+      input.tripId,
+      "flights",
+      {
+        ...createBlock("flight", author),
+        flightInfo: {
+          airline: { iata: airline, icao: null, name, localizedName: name },
+          number: input.flightNumber,
         },
-      };
-    });
+        depart: leg.depart,
+        arrive: leg.arrive,
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+        travelerNames: [],
+        confirmationNumber: "",
+      },
+      `${flight} (${label(leg)}, ${leg.depart.date} ${leg.depart.time})`,
+    );
+  }
+
+  async addTransit(input: AddTransitInput): Promise<TripMutationResult> {
+    const author = await this.getAuthor();
+    const from = await this.resolvePlace(input.tripId, input.from, undefined);
+    const to = await this.resolvePlace(input.tripId, input.to, undefined);
+    return this.addToSystemSection(
+      input.tripId,
+      "transit",
+      {
+        ...createBlock(input.mode, author),
+        carrier: input.carrier ?? null,
+        depart: {
+          place: from.data,
+          time: input.departTime ?? null,
+          date: input.date,
+        },
+        arrive: {
+          place: to.data,
+          time: input.arriveTime ?? null,
+          date: input.arriveDate ?? input.date,
+        },
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+      },
+      `the ${input.mode} from ${String(from.data.name)} to ${String(to.data.name)} on ${input.date}`,
+    );
+  }
+
+  async addRentalCar(input: AddRentalCarInput): Promise<TripMutationResult> {
+    if (input.dropOffDate < input.pickUpDate) {
+      throw new Error(
+        `dropOffDate (${input.dropOffDate}) must not be before pickUpDate (${input.pickUpDate}).`,
+      );
+    }
+
+    const author = await this.getAuthor();
+    const pickUp = await this.resolvePlace(
+      input.tripId,
+      input.pickUp,
+      undefined,
+    );
+    const dropOff = input.dropOff
+      ? await this.resolvePlace(input.tripId, input.dropOff, undefined)
+      : pickUp;
+    return this.addToSystemSection(
+      input.tripId,
+      "rentalCars",
+      {
+        ...createBlock("rentalCar", author),
+        pickUp: {
+          place: pickUp.data,
+          airportOrGeo: null,
+          time: input.pickUpTime ?? null,
+          date: input.pickUpDate,
+        },
+        dropOff: {
+          place: dropOff.data,
+          airportOrGeo: null,
+          time: input.dropOffTime ?? null,
+          date: input.dropOffDate,
+        },
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+      },
+      `the rental car from ${String(pickUp.data.name)} (${input.pickUpDate} to ${input.dropOffDate})`,
+    );
   }
 
   async addExpense(input: AddExpenseInput): Promise<TripMutationResult> {
@@ -1099,6 +1206,47 @@ export class WanderlogClient {
     });
   }
 
+  private addToSystemSection(
+    tripId: string,
+    type: SystemSectionType,
+    block: Record<string, unknown>,
+    description: string,
+  ): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(tripId, (snapshot) => {
+      const { op, heading } = appendToSystemSection(
+        getItinerarySections(snapshot),
+        type,
+        block,
+        createMutationId(),
+      );
+      return {
+        ops: [op],
+        result: {
+          tripId,
+          message: `Added ${description} to ${heading} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  private async lookUpFlightLegs(
+    airline: string,
+    flightNumber: number,
+    date: string,
+  ): Promise<FlightLeg[]> {
+    const query = new URLSearchParams({
+      airlineIata: airline,
+      flightNumber: String(flightNumber),
+      departDate: date,
+    });
+    const raw = await this.request(
+      "GET",
+      `/api/flights/flightStops?${query.toString()}`,
+    );
+    const legs = isRecord(raw) && Array.isArray(raw.data) ? raw.data : [];
+    return legs.filter(isFlightLeg);
+  }
+
   private async resolvePlace(
     tripId: string,
     query: string,
@@ -1600,6 +1748,23 @@ function formatGeoLabel(geo: RawWanderlogGeo & { name: string }): string {
 }
 
 type BlockAuthor = { type: "user"; userId: number };
+
+type FlightStop = {
+  date: string;
+  time: string | null;
+  airport: { iata: string } & Record<string, unknown>;
+} & Record<string, unknown>;
+
+type FlightLeg = { depart: FlightStop; arrive: FlightStop };
+
+function isFlightLeg(value: unknown): value is FlightLeg {
+  const isStop = (stop: unknown) =>
+    isRecord(stop) &&
+    typeof stop.date === "string" &&
+    isRecord(stop.airport) &&
+    typeof stop.airport.iata === "string";
+  return isRecord(value) && isStop(value.depart) && isStop(value.arrive);
+}
 
 function createBlock(
   type: string,
