@@ -78,6 +78,7 @@ import {
 } from "./snapshot.js";
 import {
   appendToSystemSection,
+  mapReservationBlock,
   SYSTEM_SECTION_TYPES,
   type SystemSectionType,
 } from "./system-sections.js";
@@ -1789,7 +1790,7 @@ function mapBlock(block: unknown): TripItem {
       endTime: typeof block.endTime === "string" ? block.endTime : null,
     };
   }
-  return createTripItem(type, type, text);
+  return mapReservationBlock(block, text) ?? createTripItem(type, type, text);
 }
 
 function getTripIdentifier(trip: RawWanderlogTrip): string | null {
