@@ -1,0 +1,1071 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
+[
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a checklist to one live Wanderlog day section.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Optional day, date, or ISO date.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "items": {
+          "description": "Checklist items.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "title": {
+          "description": "Optional checklist title.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "items",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_checklist",
+    "title": "Add Wanderlog checklist",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add an unlinked budget expense to a live Wanderlog trip.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "amount": {
+          "description": "Expense amount.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "currency": {
+          "description": "ISO 4217 currency code, e.g. USD.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "note": {
+          "description": "Optional expense note.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "paidBy": {
+          "description": "Name of the person who paid.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "splitWith": {
+          "description": "Names of people splitting the expense.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "title": {
+          "description": "Expense title.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "title",
+        "amount",
+        "currency",
+        "paidBy",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_expense",
+    "title": "Add Wanderlog expense",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a hotel to the first live Wanderlog day section.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "checkIn": {
+          "description": "Check-in date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "checkOut": {
+          "description": "Check-out date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "hotel": {
+          "description": "Hotel name to add.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "hotel",
+        "checkIn",
+        "checkOut",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_hotel",
+    "title": "Add Wanderlog hotel",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a practical note to one live Wanderlog day section.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Optional day, date, or ISO date.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "text": {
+          "description": "Plain-text note content.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "text",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_note",
+    "title": "Add Wanderlog note",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a place to one live Wanderlog day section.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Optional day, date, or ISO date.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "endTime": {
+          "description": "Optional end time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "note": {
+          "description": "Optional inline place note.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "place": {
+          "description": "Place name to add to the trip.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "startTime": {
+          "description": "Optional start time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "place",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_place",
+    "title": "Add Wanderlog place",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a new custom section to a live Wanderlog trip itinerary. Sections group places, notes, and other blocks thematically. The new section is empty; add content with wanderlog_add_place, wanderlog_add_note, or wanderlog_add_checklist.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "afterSection": {
+          "description": "Insert the new section immediately after an existing section identified by its heading. Omit to append at the end.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "heading": {
+          "description": "Heading for the new section (e.g. 'Food & Drink', 'Must-See Spots'). Omit for an untitled section.",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_section",
+    "title": "Add Wanderlog section",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Update an existing Wanderlog place with a note or time.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "endTime": {
+          "description": "Optional end time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "note": {
+          "description": "Inline place note.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "place": {
+          "description": "Existing place name to update.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "startTime": {
+          "description": "Optional start time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "place",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_annotate_place",
+    "title": "Annotate Wanderlog place",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Create a new Wanderlog trip with destination and dates.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "destination": {
+          "description": "City or region name to plan around, for example Lisbon.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "endDate": {
+          "description": "Last day of the trip, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "privacy": {
+          "description": "Trip visibility. Defaults to private.",
+          "enum": [
+            "private",
+            "friends",
+            "public",
+          ],
+          "type": "string",
+        },
+        "startDate": {
+          "description": "First day of the trip, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "title": {
+          "description": "Optional custom trip title.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "destination",
+        "startDate",
+        "endDate",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_create_trip",
+    "title": "Create Wanderlog trip",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Permanently deletes a custom section and all its blocks from a live Wanderlog trip. Day sections, the default place list, and system sections (hotels, flights, transit) are protected and cannot be deleted with this tool.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "section": {
+          "description": "The section to delete, identified by its heading. Use wanderlog_get_trip to see available sections.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "section",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_delete_section",
+    "title": "Delete Wanderlog section",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Edit one live Wanderlog budget expense.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "amount": {
+          "description": "Optional exact amount.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "currency": {
+          "description": "Optional ISO 4217 currency code, e.g. USD.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "date": {
+          "description": "Optional exact expense date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "description": {
+          "description": "Case-insensitive expense description to edit.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "newAmount": {
+          "description": "New amount.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "newCategory": {
+          "description": "New category.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "newCurrency": {
+          "description": "New ISO 4217 currency code, e.g. EUR.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "newDate": {
+          "description": "New expense date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "newDescription": {
+          "description": "New description.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "description",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_edit_expense",
+    "title": "Edit Wanderlog expense",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Replace text in one existing Wanderlog note.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "newText": {
+          "description": "Replacement note text.",
+          "type": "string",
+        },
+        "oldText": {
+          "description": "Existing note text to replace.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "oldText",
+        "newText",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_edit_note",
+    "title": "Edit Wanderlog note",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Read a public Wanderlog guide returned by wanderlog_search_guides.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Optional guide itinerary day number.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "guideKey": {
+          "description": "Guide key returned by wanderlog_search_guides.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "guideKey",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_get_guide",
+    "title": "Get Wanderlog guide",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "View a full Wanderlog itinerary, or filter to one day.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Optional itinerary day number.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "tripId": {
+          "description": "Wanderlog trip ID, for example 12345.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_get_trip",
+    "title": "Get Wanderlog trip",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Get a trip's trip+<id>@wanderlog.com import address.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "tripId": {
+          "description": "Wanderlog trip ID, for example 12345.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_get_trip_forwarding_email",
+    "title": "Get Wanderlog trip import email",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Get a shareable wanderlog.com link for a trip.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "tripId": {
+          "description": "Wanderlog trip ID, for example 12345.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_get_trip_url",
+    "title": "Get Wanderlog trip URL",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "List live budget expenses for a Wanderlog trip.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "amount": {
+          "description": "Optional exact amount.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "currency": {
+          "description": "Optional ISO 4217 currency code, e.g. USD.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "date": {
+          "description": "Optional exact expense date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "description": {
+          "description": "Optional case-insensitive expense description filter.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_list_expenses",
+    "title": "List Wanderlog expenses",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "List trips in the authenticated Wanderlog account.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {},
+      "type": "object",
+    },
+    "name": "wanderlog_list_trips",
+    "title": "List Wanderlog trips",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Remove one live Wanderlog budget expense.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "amount": {
+          "description": "Optional exact amount.",
+          "exclusiveMinimum": 0,
+          "type": "number",
+        },
+        "currency": {
+          "description": "Optional ISO 4217 currency code, e.g. USD.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "date": {
+          "description": "Optional exact expense date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "description": {
+          "description": "Case-insensitive expense description to remove.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "description",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_remove_expense",
+    "title": "Remove Wanderlog expense",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Remove one existing Wanderlog note by matching its text.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "text": {
+          "description": "Note text to match and remove.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "text",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_remove_note",
+    "title": "Remove Wanderlog note",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Remove one existing place from a live Wanderlog trip. Use an ordinal prefix (1st, 2nd, last) or a day filter (on day 2) to resolve duplicates.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "place": {
+          "description": "Natural-language reference to the place to remove. Supports ordinal prefixes for duplicates: '1st X', '2nd X', 'last X'. Supports day filters: 'X on day 2' or 'X on 2026-04-02'.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "place",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_remove_place",
+    "title": "Remove Wanderlog place",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Rename the heading for one live Wanderlog day section.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "day": {
+          "description": "Day to rename, for example day 2 or 2026-04-02.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "heading": {
+          "description": "New day heading. Use empty string to clear.",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "day",
+        "heading",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_rename_day",
+    "title": "Rename Wanderlog day",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Find public Wanderlog guides for a destination.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "destination": {
+          "description": "Destination to search public Wanderlog guides for, for example Vietnam or Kyoto.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "destination",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_search_guides",
+    "title": "Search Wanderlog guides",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
+    "description": "Find real-world places near a latitude and longitude.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "latitude": {
+          "description": "Latitude used to bias place search.",
+          "type": "number",
+        },
+        "longitude": {
+          "description": "Longitude used to bias place search.",
+          "type": "number",
+        },
+        "query": {
+          "description": "What to search for, for example sushi restaurant or museum.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "query",
+        "latitude",
+        "longitude",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_search_places",
+    "title": "Search Wanderlog places",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Renames the heading of a custom section in a live Wanderlog trip. Pass an empty string to clear the heading. Day sections, the default place list, and system sections (hotels, flights, transit) cannot be renamed with this tool.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "heading": {
+          "description": "New heading for the section. Pass "" (empty string) to clear it back to an untitled section.",
+          "type": "string",
+        },
+        "section": {
+          "description": "The section to rename, identified by its current heading. Use wanderlog_get_trip to see available sections.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "section",
+        "heading",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_update_section",
+    "title": "Rename Wanderlog section",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Update a live Wanderlog trip date range.",
+    "execution": {
+      "taskSupport": "forbidden",
+    },
+    "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "properties": {
+        "endDate": {
+          "description": "New last day of the trip, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "force": {
+          "description": "Allow removing day sections that contain itinerary blocks.",
+          "type": "boolean",
+        },
+        "startDate": {
+          "description": "New first day of the trip, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "startDate",
+        "endDate",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_update_trip_dates",
+    "title": "Update Wanderlog trip dates",
+  },
+]
+`;

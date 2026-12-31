@@ -8,7 +8,7 @@ import {
   formatTripForwardingEmailResult,
   formatTripListResult,
   formatTripUrlResult,
-} from "../../src/tools/trips.js";
+} from "../../src/tools/format.js";
 import type {
   CreatedTrip,
   GuideSearchResult,
