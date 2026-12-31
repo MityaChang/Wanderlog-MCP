@@ -20,15 +20,11 @@ import type {
   RawWanderlogGuidesForGeo,
   RawWanderlogPlaceSuggestion,
   RawWanderlogTrip,
-  RawWanderlogTripDay,
-  RawWanderlogTripItem,
-  RawWanderlogTripSection,
   RenameDayInput,
   RemoveExpenseInput,
   RemoveNoteInput,
   SearchGuidesInput,
   SearchPlacesInput,
-  TripDay,
   TripDetail,
   TripExpense,
   TripItem,
@@ -69,6 +65,7 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 export class WanderlogClient {
   private readonly fetchImpl: FetchLike;
   private readonly tripMutationCache: TripMutationCache;
+  private userId: Promise<number> | null = null;
 
   constructor(
     private readonly config: ServerConfig,
@@ -77,6 +74,23 @@ export class WanderlogClient {
   ) {
     this.fetchImpl = fetchImpl;
     this.tripMutationCache = tripMutationCache;
+  }
+
+  // Wanderlog's server rejects the whole trip document if a block lacks addedBy.
+  private async getAuthor(): Promise<BlockAuthor> {
+    this.userId ??= this.request("GET", "/api/user").then((raw) => {
+      const user = isRecord(raw) && isRecord(raw.user) ? raw.user : null;
+      if (typeof user?.id !== "number") {
+        throw new Error(
+          "Wanderlog did not return the signed-in user. Copy a fresh connect.sid cookie into WANDERLOG_COOKIE and restart the server.",
+        );
+      }
+      return user.id;
+    });
+    this.userId.catch(() => {
+      this.userId = null;
+    });
+    return { type: "user", userId: await this.userId };
   }
 
   async listTrips(): Promise<TripSummary[]> {
@@ -219,7 +233,7 @@ export class WanderlogClient {
       ? findDaySection(snapshot, input.day)
       : findFirstDaySection(snapshot);
     const blocks = getSectionBlocks(match.section);
-    const placeBlock = createPlaceBlock(input);
+    const placeBlock = createPlaceBlock(input, await this.getAuthor());
 
     await this.tripMutationCache.submit(input.tripId, [
       {
@@ -240,7 +254,7 @@ export class WanderlogClient {
       ? findDaySection(snapshot, input.day)
       : findFirstDaySection(snapshot);
     const blocks = getSectionBlocks(match.section);
-    const noteBlock = createNoteBlock(input.text);
+    const noteBlock = createNoteBlock(input.text, await this.getAuthor());
 
     await this.tripMutationCache.submit(input.tripId, [
       {
@@ -265,13 +279,16 @@ export class WanderlogClient {
     const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
     const match = findFirstDaySection(snapshot);
     const blocks = getSectionBlocks(match.section);
+    const author = await this.getAuthor();
 
     await this.tripMutationCache.submit(input.tripId, [
       {
         p: ["itinerary", "sections", match.index, "blocks", blocks.length],
         li: {
-          type: "place",
-          place: { name: input.hotel },
+          ...createPlaceBlock(
+            { tripId: input.tripId, place: input.hotel },
+            author,
+          ),
           hotel: { checkIn: input.checkIn, checkOut: input.checkOut },
         },
       },
@@ -327,6 +344,7 @@ export class WanderlogClient {
     const checklistBlock = createChecklistBlock(
       input.items,
       input.title ?? "Checklist",
+      await this.getAuthor(),
     );
 
     await this.tripMutationCache.submit(input.tripId, [
@@ -802,59 +820,115 @@ export function mapTripDetail(
   raw: unknown,
   options: { day?: number } = {},
 ): TripDetail | null {
-  const trip = isTripDetailResponse(raw) ? (raw.trip ?? raw.tripPlan) : null;
+  const trip = isTripDetailResponse(raw) ? raw.tripPlan : null;
   const id = trip ? getTripIdentifier(trip) : null;
 
   if (!trip || id === null) {
     return null;
   }
 
-  const rawDays = trip.days ?? trip.itinerary?.sections ?? [];
-  const days = rawDays
-    .map(mapTripDay)
+  const sections = getItinerarySections(trip);
+  const days = listDaySections(sections)
+    .map(({ section, date }, index) => ({
+      day: index + 1,
+      date,
+      title: getHeading(section) || null,
+      items: mapSectionItems(section),
+    }))
     .filter((day) => options.day === undefined || day.day === options.day);
+  const lists = sections.flatMap((section) => {
+    if (!isRecord(section) || section.mode === "dayPlan") {
+      return [];
+    }
+    const items = mapSectionItems(section);
+    return items.length > 0
+      ? [{ title: getHeading(section) || "Untitled list", items }]
+      : [];
+  });
 
   return {
     ...mapTripSummary(trip, id),
-    forwardingEmail: trip.forwardingEmail ?? null,
+    destination: formatTripDestination(raw),
+    forwardingEmail:
+      typeof trip.id === "number" ? `trip+${trip.id}@wanderlog.com` : null,
     days,
-    generalItems: (trip.generalItems ?? []).map(mapTripItem),
+    lists,
   };
 }
 
-function mapTripDay(
-  day: RawWanderlogTripDay | RawWanderlogTripSection,
-  index: number,
-): TripDay {
-  const dayNumber =
-    "day" in day && typeof day.day === "number" ? day.day : index + 1;
-
-  return {
-    day: dayNumber,
-    date: day.date ?? null,
-    title: getTripDayTitle(day),
-    items: getTripDayItems(day).map(mapTripItem),
-  };
+function formatTripDestination(raw: unknown): string | null {
+  const geo =
+    isRecord(raw) && isRecord(raw.resources) && isRecord(raw.resources.geo)
+      ? raw.resources.geo
+      : null;
+  if (typeof geo?.name !== "string") {
+    return null;
+  }
+  return typeof geo.countryName === "string"
+    ? `${geo.name}, ${geo.countryName}`
+    : geo.name;
 }
 
-function getTripDayTitle(
-  day: RawWanderlogTripDay | RawWanderlogTripSection,
-): string | null {
-  if ("heading" in day) {
-    return day.heading ?? null;
-  }
-
-  return day.title ?? null;
+function getHeading(section: Record<string, unknown>): string {
+  return typeof section.heading === "string" ? section.heading : "";
 }
 
-function getTripDayItems(
-  day: RawWanderlogTripDay | RawWanderlogTripSection,
-): RawWanderlogTripItem[] {
-  if ("blocks" in day) {
-    return day.blocks ?? [];
-  }
+function mapSectionItems(section: Record<string, unknown>): TripItem[] {
+  const sectionText = extractDeltaText(section.text).trim();
+  const textItems = sectionText ? [createTripItem("note", sectionText)] : [];
+  return [...textItems, ...getSectionBlocks(section).map(mapBlock)];
+}
 
-  return day.items ?? [];
+function createTripItem(
+  type: string,
+  title: string,
+  note: string | null = null,
+): TripItem {
+  return { type, title, note, startTime: null, endTime: null };
+}
+
+function mapBlock(block: unknown): TripItem {
+  if (!isRecord(block)) {
+    return createTripItem("item", "Untitled item");
+  }
+  const type = typeof block.type === "string" ? block.type : "item";
+  const text = extractDeltaText(block.text).trim() || null;
+
+  if (type === "note") {
+    return createTripItem("note", text ?? "(empty note)");
+  }
+  if (type === "checklist") {
+    const items = Array.isArray(block.items) ? block.items : [];
+    const summary = items
+      .filter(isRecord)
+      .map(
+        (item) =>
+          `${item.checked === true ? "☑" : "☐"} ${extractDeltaText(item.text).trim()}`,
+      )
+      .join("; ");
+    return createTripItem(
+      "checklist",
+      typeof block.title === "string" ? block.title : "Checklist",
+      summary || null,
+    );
+  }
+  if (type === "place") {
+    const name =
+      isRecord(block.place) && typeof block.place.name === "string"
+        ? block.place.name
+        : "Untitled place";
+    const hotel = isRecord(block.hotel) ? block.hotel : null;
+    return {
+      type: hotel ? "hotel" : "place",
+      title: name,
+      note: hotel
+        ? `Check-in ${String(hotel.checkIn)}, check-out ${String(hotel.checkOut)}`
+        : text,
+      startTime: typeof block.startTime === "string" ? block.startTime : null,
+      endTime: typeof block.endTime === "string" ? block.endTime : null,
+    };
+  }
+  return createTripItem(type, type, text);
 }
 
 function getTripIdentifier(trip: RawWanderlogTrip): string | null {
@@ -935,23 +1009,23 @@ function formatGeoLabel(geo: RawWanderlogGeo & { name: string }): string {
   return geo.name;
 }
 
-function mapTripItem(item: RawWanderlogTripItem): TripItem {
-  return {
-    type: item.type ?? "item",
-    title: item.title ?? "Untitled item",
-    note: item.note ?? null,
-    startTime: item.startTime ?? null,
-    endTime: item.endTime ?? null,
-  };
+type BlockAuthor = { type: "user"; userId: number };
+
+function createBlock(
+  type: string,
+  author: BlockAuthor,
+): Record<string, unknown> {
+  return { id: createMutationId(), type, addedBy: author, attachments: [] };
 }
 
-function createPlaceBlock(input: AddPlaceInput): Record<string, unknown> {
+function createPlaceBlock(
+  input: AddPlaceInput,
+  author: BlockAuthor,
+): Record<string, unknown> {
   return {
-    type: "place",
+    ...createBlock("place", author),
     place: { name: input.place },
-    ...(input.note !== undefined && {
-      text: { ops: [{ insert: `${input.note}\n` }] },
-    }),
+    text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
     ...(input.startTime !== undefined && { startTime: input.startTime }),
     ...(input.endTime !== undefined && { endTime: input.endTime }),
   };
@@ -1020,9 +1094,12 @@ function summarizeText(text: string): string {
   return firstLine.length > 40 ? `${firstLine.slice(0, 40)}…` : firstLine;
 }
 
-function createNoteBlock(text: string): Record<string, unknown> {
+function createNoteBlock(
+  text: string,
+  author: BlockAuthor,
+): Record<string, unknown> {
   return {
-    type: "note",
+    ...createBlock("note", author),
     text: { ops: [{ insert: text.endsWith("\n") ? text : `${text}\n` }] },
   };
 }
@@ -1030,11 +1107,13 @@ function createNoteBlock(text: string): Record<string, unknown> {
 function createChecklistBlock(
   items: string[],
   title: string,
+  author: BlockAuthor,
 ): Record<string, unknown> {
   return {
-    type: "checklist",
+    ...createBlock("checklist", author),
     title,
     items: items.map((text) => ({
+      id: createMutationId(),
       checked: false,
       text: { ops: [{ insert: text.endsWith("\n") ? text : `${text}\n` }] },
     })),
@@ -1446,8 +1525,9 @@ function findSectionByNormalizedHeading(
   return matches[0]!;
 }
 
+// Matches the 9-digit ids Wanderlog itself assigns to sections and blocks.
 function createMutationId(): number {
-  return Math.floor(Date.now() * 1000 + Math.random() * 1000);
+  return Math.floor(Math.random() * 1_000_000_000);
 }
 
 function findDayInsertIndex(sections: unknown[], date: string): number {
@@ -1550,5 +1630,5 @@ function isTripListResponse(raw: unknown): raw is WanderlogTripListResponse {
 function isTripDetailResponse(
   raw: unknown,
 ): raw is WanderlogTripDetailResponse {
-  return isRecord(raw) && (isRecord(raw.trip) || isRecord(raw.tripPlan));
+  return isRecord(raw) && isRecord(raw.tripPlan);
 }

@@ -195,10 +195,9 @@ export function formatTripDetailResult(
       ? `${trip.startDate} to ${trip.endDate}`
       : "dates not set";
   const header = `${trip.title} (${destination}, ${dates})\n${trip.url}`;
-  const general =
-    trip.generalItems.length > 0
-      ? [`General list\n${trip.generalItems.map(formatItem).join("\n")}`]
-      : [];
+  const general = trip.lists.map(
+    (list) => `${list.title}\n${list.items.map(formatItem).join("\n")}`,
+  );
   const daySections = trip.days.map(formatDaySection);
   const fullText = [header, ...daySections, ...general].join("\n\n");
 

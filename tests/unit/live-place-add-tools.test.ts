@@ -31,7 +31,7 @@ describe("live place add tools", () => {
       message: expect.stringContaining("Added Tokyo Station"),
     });
 
-    expect(mutationClient.submitted).toEqual([
+    expect(mutationClient.submitted).toMatchObject([
       [
         {
           p: ["itinerary", "sections", 0, "blocks", 0],

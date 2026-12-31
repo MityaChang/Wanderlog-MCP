@@ -92,13 +92,18 @@ describe("formatTripDetailResult", () => {
           ],
         },
       ],
-      generalItems: [
+      lists: [
         {
-          type: "checklist",
-          title: "Pre-trip checklist",
-          note: "Passport and rail pass.",
-          startTime: null,
-          endTime: null,
+          title: "Before you go",
+          items: [
+            {
+              type: "checklist",
+              title: "Pre-trip checklist",
+              note: "Passport and rail pass.",
+              startTime: null,
+              endTime: null,
+            },
+          ],
         },
       ],
     };
@@ -112,7 +117,7 @@ describe("formatTripDetailResult", () => {
         "https://wanderlog.com/view/12345/japan-golden-route\n\n" +
         "Day 1 - Tokyo Arrival - 2026-04-01\n" +
         "- [place] Tokyo Station (10:00-11:00): Pick up rail pass.\n\n" +
-        "General list\n" +
+        "Before you go\n" +
         "- [checklist] Pre-trip checklist: Passport and rail pass.",
     });
     expect(result.structuredContent).toEqual({ trip });
@@ -129,7 +134,7 @@ describe("trip link formatters", () => {
     url: "https://wanderlog.com/view/12345/japan-golden-route",
     forwardingEmail: "trip+12345@wanderlog.com",
     days: [],
-    generalItems: [],
+    lists: [],
   };
 
   it("formats the shareable trip URL", () => {
@@ -352,7 +357,7 @@ describe("registerTripTools", () => {
           url: "https://wanderlog.com/view/guide-key",
           forwardingEmail: null,
           days: [],
-          generalItems: [],
+          lists: [],
         };
       },
     });

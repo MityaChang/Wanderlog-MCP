@@ -15,7 +15,7 @@ function longTrip(dayCount: number): TripDetail {
     endDate: "2026-05-30",
     url: "https://wanderlog.com/view/trip-key",
     forwardingEmail: null,
-    generalItems: [],
+    lists: [],
     days: Array.from({ length: dayCount }, (_, index) => ({
       day: index + 1,
       date: null,

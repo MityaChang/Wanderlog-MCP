@@ -10,7 +10,12 @@ export interface TripSummary {
 export interface TripDetail extends TripSummary {
   forwardingEmail: string | null;
   days: TripDay[];
-  generalItems: TripItem[];
+  lists: TripList[];
+}
+
+export interface TripList {
+  title: string;
+  items: TripItem[];
 }
 
 export interface TripDay {
@@ -262,39 +267,6 @@ export interface RawWanderlogTrip {
   startDate?: string | null;
   endDate?: string | null;
   slug?: string | null;
-  forwardingEmail?: string | null;
-  days?: RawWanderlogTripDay[];
-  generalItems?: RawWanderlogTripItem[];
-  itinerary?: {
-    sections?: RawWanderlogTripSection[];
-  };
-}
-
-export interface RawWanderlogTripSection {
-  id?: number | null;
-  mode?: string | null;
-  title?: string | null;
-  heading?: string | null;
-  date?: string | null;
-  items?: RawWanderlogTripItem[];
-  blocks?: RawWanderlogTripItem[];
-}
-
-export interface RawWanderlogTripDay {
-  day?: number | null;
-  date?: string | null;
-  title?: string | null;
-  heading?: string | null;
-  items?: RawWanderlogTripItem[];
-  blocks?: RawWanderlogTripItem[];
-}
-
-export interface RawWanderlogTripItem {
-  type?: string | null;
-  title?: string | null;
-  note?: string | null;
-  startTime?: string | null;
-  endTime?: string | null;
 }
 
 export interface WanderlogTripListResponse {
@@ -305,8 +277,7 @@ export interface WanderlogTripListResponse {
 }
 
 export interface WanderlogTripDetailResponse {
-  trip?: RawWanderlogTrip;
-  tripPlan?: RawWanderlogTrip;
+  tripPlan: RawWanderlogTrip & Record<string, unknown>;
 }
 
 export interface WanderlogGeoAutocompleteResponse {

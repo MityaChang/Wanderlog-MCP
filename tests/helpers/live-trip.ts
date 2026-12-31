@@ -22,6 +22,16 @@ export class FakeMutationClient {
   onClose(): void {}
 }
 
+export const TEST_USER_ID = 4242;
+
+// Answers only the signed-in-user lookup; any other HTTP call fails the test.
+async function fakeFetch(url: string): Promise<Response> {
+  if (url === "https://wanderlog.com/api/user") {
+    return Response.json({ success: true, user: { id: TEST_USER_ID } });
+  }
+  throw new Error(`Unexpected HTTP request: ${url}`);
+}
+
 export function createLiveClient(snapshot: unknown): {
   client: WanderlogClient;
   mutationClient: FakeMutationClient;
@@ -30,7 +40,7 @@ export function createLiveClient(snapshot: unknown): {
   const cache = new TripMutationCache(() => mutationClient);
   const client = new WanderlogClient(
     { wanderlogCookie: "s%3Asecret-cookie" },
-    fetch,
+    fakeFetch,
     cache,
   );
 

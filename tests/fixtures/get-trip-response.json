@@ -1,45 +1,117 @@
 {
-  "trip": {
+  "success": true,
+  "tripPlan": {
     "id": 12345,
-    "name": "Japan Golden Route",
-    "destination": "Japan",
+    "key": "japan-trip-key",
+    "title": "Japan Golden Route",
+    "type": "plan",
+    "privacy": "private",
+    "schemaVersion": 2,
     "startDate": "2026-04-01",
-    "endDate": "2026-04-14",
-    "slug": "japan-golden-route",
-    "forwardingEmail": "trip+12345@wanderlog.com",
-    "days": [
-      {
-        "day": 1,
-        "date": "2026-04-01",
-        "title": "Tokyo Arrival",
-        "items": [
-          {
-            "type": "place",
-            "title": "Tokyo Station",
-            "note": "Pick up rail pass.",
-            "startTime": "10:00",
-            "endTime": "11:00"
-          },
-          {
-            "type": "note",
-            "title": "Transit note",
-            "note": "Use the airport express into the city."
-          }
-        ]
-      },
-      {
-        "day": 2,
-        "date": "2026-04-02",
-        "title": "Museums",
-        "items": []
-      }
-    ],
-    "generalItems": [
-      {
-        "type": "checklist",
-        "title": "Pre-trip checklist",
-        "note": "Passport, rail pass, offline maps."
-      }
-    ]
+    "endDate": "2026-04-02",
+    "days": 2,
+    "itinerary": {
+      "options": {},
+      "budget": { "amount": { "amount": 0, "currencyCode": "USD" }, "expenses": [] },
+      "journal": { "stops": [], "summary": "" },
+      "sections": [
+        {
+          "id": 634969395,
+          "type": "textOnly",
+          "mode": "placeList",
+          "heading": "Notes",
+          "text": { "ops": [{ "insert": "Bring the JR pass.\n" }] },
+          "blocks": []
+        },
+        {
+          "id": 667287611,
+          "type": "normal",
+          "mode": "placeList",
+          "heading": "Places to visit",
+          "date": null,
+          "text": { "ops": [{ "insert": "\n" }] },
+          "blocks": [
+            {
+              "id": 101,
+              "type": "place",
+              "place": { "name": "Senso-ji", "place_id": "place-senso-ji" },
+              "text": { "ops": [{ "insert": "\n" }] },
+              "addedBy": { "type": "user", "userId": 1 },
+              "attachments": []
+            }
+          ]
+        },
+        {
+          "id": 554827752,
+          "type": "normal",
+          "mode": "placeList",
+          "heading": "",
+          "date": null,
+          "text": { "ops": [{ "insert": "\n" }] },
+          "blocks": []
+        },
+        {
+          "id": 473765297,
+          "type": "normal",
+          "mode": "dayPlan",
+          "heading": "Tokyo Arrival",
+          "date": "2026-04-01",
+          "text": { "ops": [{ "insert": "\n" }] },
+          "blocks": [
+            {
+              "id": 102,
+              "type": "place",
+              "place": { "name": "Tokyo Station" },
+              "text": { "ops": [{ "insert": "Pick up rail pass.\n" }] },
+              "startTime": "10:00",
+              "endTime": "11:00",
+              "addedBy": { "type": "user", "userId": 1 },
+              "attachments": []
+            },
+            {
+              "id": 103,
+              "type": "note",
+              "text": {
+                "ops": [{ "insert": "Use the airport express into the city.\n" }]
+              },
+              "addedBy": { "type": "user", "userId": 1 },
+              "attachments": []
+            },
+            {
+              "id": 104,
+              "type": "place",
+              "place": { "name": "Park Hyatt Tokyo" },
+              "text": { "ops": [{ "insert": "\n" }] },
+              "hotel": { "checkIn": "2026-04-01", "checkOut": "2026-04-03" },
+              "addedBy": { "type": "user", "userId": 1 },
+              "attachments": []
+            },
+            {
+              "id": 105,
+              "type": "checklist",
+              "title": "Before leaving",
+              "items": [
+                { "id": 1, "checked": true, "text": { "ops": [{ "insert": "Passport\n" }] } },
+                { "id": 2, "checked": false, "text": { "ops": [{ "insert": "Adapter\n" }] } }
+              ],
+              "addedBy": { "type": "user", "userId": 1 },
+              "attachments": []
+            }
+          ]
+        },
+        {
+          "id": 112156977,
+          "type": "normal",
+          "mode": "dayPlan",
+          "heading": "",
+          "date": "2026-04-02",
+          "text": { "ops": [{ "insert": "\n" }] },
+          "blocks": []
+        }
+      ]
+    }
+  },
+  "resources": {
+    "geo": { "id": 1, "name": "Tokyo", "stateName": null, "countryName": "Japan" }
   }
 }
