@@ -8,8 +8,9 @@ inspiration before drafting an itinerary, or to inspect one guide day.
 Interleave wanderlog_add_place and wanderlog_add_note calls for day-by-day
 places, transit, booking details, timing, and local context. Use
 wanderlog_annotate_place, wanderlog_edit_note,
-wanderlog_remove_item, wanderlog_add_section,
-wanderlog_update_section, wanderlog_delete_section,
+wanderlog_remove_item, wanderlog_move_place, wanderlog_add_section,
+wanderlog_update_section, wanderlog_reorder_section,
+wanderlog_delete_section,
 wanderlog_add_expense,
 wanderlog_list_expenses, wanderlog_edit_expense, wanderlog_remove_expense,
 wanderlog_set_budget,

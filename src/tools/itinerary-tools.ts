@@ -140,6 +140,34 @@ export const itineraryTools = [
       formatTripMutationResult(await client.editNote(input)),
   }),
   defineTool({
+    name: "wanderlog_move_place",
+    title: "Move Wanderlog place",
+    description:
+      "Move a place to another day or list, or to a new position within its current one. Accepts the same place references as wanderlog_remove_item.",
+    input: {
+      tripId: tripKey,
+      place: z
+        .string()
+        .min(1)
+        .describe('Place to move, e.g. "Louvre" or "2nd Louvre on day 2".'),
+      targetDay: optionalDay.describe(
+        'Day to move to, e.g. "day 3" or a date. Omit to stay in the current day or list.',
+      ),
+      targetSection: optionalSection.describe(
+        "List to move to, by heading. Use either targetDay or targetSection.",
+      ),
+      position: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe("Position in the target, starting at 1. Defaults to the end."),
+    },
+    annotations: writeHints(),
+    run: async (client, input) =>
+      formatTripMutationResult(await client.movePlace(input)),
+  }),
+  defineTool({
     name: "wanderlog_remove_item",
     title: "Remove Wanderlog item",
     description:

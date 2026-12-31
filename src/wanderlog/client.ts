@@ -17,6 +17,7 @@ import type {
   HotelOffer,
   HotelSearchResult,
   ListExpensesInput,
+  MovePlaceInput,
   PlaceDetails,
   PlaceSearchResult,
   RawWanderlogGeo,
@@ -27,6 +28,7 @@ import type {
   RenameDayInput,
   RemoveExpenseInput,
   RemoveItemInput,
+  ReorderSectionInput,
   SetBudgetInput,
   SearchGuidesInput,
   SearchHotelsInput,
@@ -662,6 +664,97 @@ export class WanderlogClient {
         result: {
           tripId: input.tripId,
           message: `Removed ${describe(match)} from ${where(match)} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async movePlace(input: MovePlaceInput): Promise<TripMutationResult> {
+    if (
+      input.targetDay === undefined &&
+      input.targetSection === undefined &&
+      input.position === undefined
+    ) {
+      throw new Error("Pass targetDay, targetSection or position.");
+    }
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const match = resolveSinglePlace(snapshot, input.place);
+      const source = [
+        "itinerary",
+        "sections",
+        match.sectionIndex,
+        "blocks",
+        match.blockIndex,
+      ];
+      const target =
+        input.targetDay === undefined && input.targetSection === undefined
+          ? {
+              index: match.sectionIndex,
+              section: sections[match.sectionIndex] as Record<string, unknown>,
+              label: sectionLabel(sections[match.sectionIndex]),
+            }
+          : findBlockTarget(snapshot, {
+              day: input.targetDay,
+              section: input.targetSection,
+            });
+      const blocks = getSectionBlocks(target.section);
+      const sameSection = target.index === match.sectionIndex;
+      // Moving within a section keeps the count; moving in adds one slot.
+      const last = sameSection ? blocks.length - 1 : blocks.length;
+      const to = Math.min(Math.max((input.position ?? last + 1) - 1, 0), last);
+
+      const ops: Json0Op[] = sameSection
+        ? to === match.blockIndex
+          ? []
+          : [{ p: source, lm: to }]
+        : [
+            { p: source, ld: match.block },
+            {
+              p: ["itinerary", "sections", target.index, "blocks", to],
+              li: match.block,
+            },
+          ];
+
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Moved ${match.name} to position ${to + 1} of ${target.label} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async reorderSection(
+    input: ReorderSectionInput,
+  ): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const index = findSectionByNormalizedHeading(sections, input.section);
+      const section = sections[index] as Record<string, unknown>;
+      assertCustomSection(section, "moved");
+      if (section.type === "textOnly") {
+        throw new Error(
+          `The "${getHeading(section)}" section cannot be moved — it holds the trip's free-text notes.`,
+        );
+      }
+
+      const customLists = sections.flatMap((candidate, candidateIndex) =>
+        isCustomList(candidate) ? [candidateIndex] : [],
+      );
+      const position = Math.min(
+        Math.max(input.position, 1),
+        customLists.length,
+      );
+      const to = customLists[position - 1]!;
+
+      return {
+        ops: to === index ? [] : [{ p: ["itinerary", "sections", index], lm: to }],
+        result: {
+          tripId: input.tripId,
+          message: `Moved "${getHeading(section)}" to position ${position} of ${customLists.length} custom lists in ${getSnapshotTitle(snapshot)}.`,
         },
       };
     });
@@ -2054,7 +2147,24 @@ const PROTECTED_SECTION_HINTS = {
     day: "Use wanderlog_update_trip_dates to change the trip's date range instead.",
     other: "",
   },
+  moved: {
+    day: "Days follow the trip dates; change them with wanderlog_update_trip_dates.",
+    other: "",
+  },
 } as const;
+
+function isCustomList(section: unknown): boolean {
+  if (!isRecord(section) || section.mode !== "placeList") {
+    return false;
+  }
+  const heading = normalizeSearchText(getHeading(section));
+  return (
+    section.type !== "textOnly" &&
+    !(typeof section.type === "string" && SYSTEM_SECTION_TYPES.has(section.type)) &&
+    heading !== "places to visit" &&
+    heading !== "places"
+  );
+}
 
 function assertCustomSection(
   section: Record<string, unknown>,
