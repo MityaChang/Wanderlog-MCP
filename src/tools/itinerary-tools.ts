@@ -66,7 +66,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_hotel",
     title: "Add Wanderlog hotel",
-    description: "Add a hotel to the first live Wanderlog day section.",
+    description:
+      "Add a hotel with check-in and check-out dates to the trip's hotels and lodging section, where the Wanderlog app keeps them. The section is created if the trip has none.",
     input: {
       tripId: tripKey,
       hotel: z
