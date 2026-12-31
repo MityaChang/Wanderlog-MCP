@@ -10,7 +10,6 @@ const WS_BASE_URL = "wss://wanderlog.com";
 const ACK_TIMEOUT_MS = 15_000;
 
 export interface ShareDbSocketLike {
-  on(event: "open", listener: () => void): this;
   on(event: "message", listener: (data: unknown) => void): this;
   on(event: "close", listener: () => void): this;
   on(event: "error", listener: (error: Error) => void): this;
@@ -180,11 +179,6 @@ export class ShareDbClient {
     });
     this.socket = socket;
 
-    socket.on("open", () => {
-      socket.send(
-        JSON.stringify({ a: "hs", id: null, protocol: 1, protocolMinor: 2 }),
-      );
-    });
     socket.on("message", (data) => this.handleMessage(data));
     socket.on("close", () => this.handleClose());
     socket.on("error", (error) => this.failAll(error));
@@ -200,6 +194,14 @@ export class ShareDbClient {
 
     if (frame.error !== undefined) {
       this.failSubmit(frame.seq, createFrameError(frame.error));
+      return;
+    }
+
+    // The server ignores a handshake sent before its own init frame.
+    if (frame.a === "init") {
+      this.socket?.send(
+        JSON.stringify({ a: "hs", id: null, protocol: 1, protocolMinor: 2 }),
+      );
       return;
     }
 
