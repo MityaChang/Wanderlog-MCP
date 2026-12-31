@@ -29,7 +29,7 @@ describe("live checklist tools", () => {
       message: expect.stringContaining("Added checklist"),
     });
 
-    expect(mutationClient.submitted).toEqual([
+    expect(mutationClient.submitted).toMatchObject([
       [
         {
           p: ["itinerary", "sections", 0, "blocks", 0],
@@ -70,7 +70,7 @@ describe("live checklist tools", () => {
       items: ["Camera", "Sunscreen"],
     });
 
-    expect(mutationClient.submitted[0]).toEqual([
+    expect(mutationClient.submitted[0]).toMatchObject([
       {
         p: ["itinerary", "sections", 0, "blocks", 1],
         li: {

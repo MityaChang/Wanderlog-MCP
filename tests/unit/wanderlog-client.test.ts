@@ -422,13 +422,14 @@ describe("WanderlogClient", () => {
           itinerary: {
             sections: [
               {
+                mode: "dayPlan",
                 heading: "Hanoi",
                 date: "2026-06-01",
                 blocks: [
                   {
                     type: "place",
-                    title: "Old Quarter",
-                    note: "Start early.",
+                    place: { name: "Old Quarter" },
+                    text: { ops: [{ insert: "Start early.\n" }] },
                   },
                 ],
               },
@@ -469,14 +470,16 @@ describe("WanderlogClient", () => {
           itinerary: {
             sections: [
               {
+                mode: "dayPlan",
                 heading: "Hanoi",
                 date: "2026-06-01",
-                blocks: [{ type: "place", title: "Old Quarter" }],
+                blocks: [{ type: "place", place: { name: "Old Quarter" } }],
               },
               {
+                mode: "dayPlan",
                 heading: "Hue",
                 date: "2026-06-02",
-                blocks: [{ type: "place", title: "Imperial City" }],
+                blocks: [{ type: "place", place: { name: "Imperial City" } }],
               },
             ],
           },

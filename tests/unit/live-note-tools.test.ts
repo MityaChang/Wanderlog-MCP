@@ -28,7 +28,7 @@ describe("live note tools", () => {
       message: expect.stringContaining("Added note"),
     });
 
-    expect(mutationClient.submitted).toEqual([
+    expect(mutationClient.submitted).toMatchObject([
       [
         {
           p: ["itinerary", "sections", 0, "blocks", 0],

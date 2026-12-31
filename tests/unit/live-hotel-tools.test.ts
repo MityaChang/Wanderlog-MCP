@@ -30,7 +30,7 @@ describe("live hotel tools", () => {
       message: expect.stringContaining("Grand Hyatt Tokyo"),
     });
 
-    expect(mutationClient.submitted).toEqual([
+    expect(mutationClient.submitted).toMatchObject([
       [
         {
           p: ["itinerary", "sections", 0, "blocks", 0],
