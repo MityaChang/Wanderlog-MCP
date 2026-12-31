@@ -199,7 +199,7 @@ export class ShareDbClient {
     }
 
     if (frame.error !== undefined) {
-      this.failSubmit(frame.seq, new Error(formatFrameError(frame.error)));
+      this.failSubmit(frame.seq, createFrameError(frame.error));
       return;
     }
 
@@ -215,13 +215,18 @@ export class ShareDbClient {
       return;
     }
 
-    if (frame.a === "op") {
-      this.version = typeof frame.v === "number" ? frame.v : this.version;
-      if (typeof frame.seq === "number") {
+    if (frame.a === "op" && typeof frame.v === "number") {
+      // Acks carry no op; frame.v is the version the op was applied at.
+      if (frame.op === undefined && typeof frame.seq === "number") {
+        this.version = frame.v + 1;
         this.resolveSubmit(frame.seq);
         return;
       }
-      if (isJson0Ops(frame.op)) {
+      if (
+        isJson0Ops(frame.op) &&
+        (this.version === null || frame.v >= this.version)
+      ) {
+        this.version = frame.v + 1;
         this.notifyRemoteOp(frame.op);
       }
     }
@@ -316,14 +321,29 @@ function parseFrame(data: unknown): ShareDbFrame | null {
   }
 }
 
-function formatFrameError(error: unknown): string {
+export class ShareDbError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null,
+  ) {
+    super(message);
+    this.name = "ShareDbError";
+  }
+}
+
+function createFrameError(error: unknown): ShareDbError {
   if (typeof error === "string") {
-    return error;
+    return new ShareDbError(error, null);
   }
-  if (isRecord(error) && typeof error.message === "string") {
-    return error.message;
+  if (isRecord(error)) {
+    return new ShareDbError(
+      typeof error.message === "string"
+        ? error.message
+        : "ShareDB request failed.",
+      typeof error.code === "string" ? error.code : null,
+    );
   }
-  return "ShareDB request failed.";
+  return new ShareDbError("ShareDB request failed.", null);
 }
 
 function isJson0Ops(value: unknown): value is Json0Op[] {

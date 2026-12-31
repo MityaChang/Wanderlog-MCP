@@ -115,12 +115,12 @@ describe("ShareDbClient", () => {
       op: [{ p: ["title"], oi: "Live" }],
     });
 
-    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 1 });
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 3, seq: 1 });
 
     await expect(submission).resolves.toBeUndefined();
   });
 
-  it("uses the acknowledged version for the next submit", async () => {
+  it("submits the next op at the version after the acknowledged one", async () => {
     const socket = new FakeSocket();
     const client = createClient(socket);
     const subscription = client.subscribe();
@@ -136,7 +136,8 @@ describe("ShareDbClient", () => {
     await subscription;
 
     const firstSubmission = client.submit([{ p: ["title"], oi: "Live" }]);
-    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 1 });
+    // Wanderlog acks with the version the op was applied at, as seen live.
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 3, seq: 1 });
     await firstSubmission;
 
     const secondSubmission = client.submit([{ p: ["title"], oi: "Live 2" }]);
@@ -150,7 +151,7 @@ describe("ShareDbClient", () => {
       op: [{ p: ["title"], oi: "Live 2" }],
     });
 
-    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 5, seq: 2 });
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 2 });
     await secondSubmission;
   });
 
@@ -175,7 +176,7 @@ describe("ShareDbClient", () => {
       a: "op",
       c: "tripPlans",
       d: "trip-key",
-      v: 4,
+      v: 3,
       op: [{ p: ["title"], oi: "Remote" }],
     });
 
@@ -316,5 +317,81 @@ describe("ShareDbClient", () => {
     socket.close();
 
     expect(closed).toBe(1);
+  });
+  it("treats an op frame from another client as remote even when its seq matches ours", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+    const remoteOps: Json0Op[][] = [];
+    client.onRemoteOp((ops) => remoteOps.push(ops));
+    let settled = false;
+
+    const submission = client
+      .submit([{ p: ["title"], oi: "Mine" }])
+      .finally(() => {
+        settled = true;
+      });
+    socket.receive({
+      a: "op",
+      c: "tripPlans",
+      d: "trip-key",
+      v: 3,
+      seq: 1,
+      src: "other-client",
+      op: [{ p: ["title"], oi: "Theirs" }],
+    });
+    await Promise.resolve();
+
+    expect(remoteOps).toEqual([[{ p: ["title"], oi: "Theirs" }]]);
+    expect(settled).toBe(false);
+
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 4, seq: 1 });
+    await submission;
+    client.submit([{ p: ["title"], oi: "Next" }]);
+    expect(socket.sent.at(-1)).toMatchObject({ v: 5, seq: 2 });
+  });
+
+  it("ignores op frames for versions it already has", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+    const remoteOps: Json0Op[][] = [];
+    client.onRemoteOp((ops) => remoteOps.push(ops));
+
+    const submission = client.submit([{ p: ["title"], oi: "Mine" }]);
+    socket.receive({ a: "op", c: "tripPlans", d: "trip-key", v: 3, seq: 1 });
+    await submission;
+    socket.receive({
+      a: "op",
+      c: "tripPlans",
+      d: "trip-key",
+      v: 3,
+      seq: 1,
+      src: "me",
+      op: [{ p: ["title"], oi: "Mine" }],
+    });
+
+    expect(remoteOps).toEqual([]);
+  });
+
+  it("keeps the ShareDB error code on a rejected op", async () => {
+    const socket = new FakeSocket();
+    const client = await subscribeClient(socket);
+
+    const submission = client.submit([{ p: ["title"], oi: "Live" }]);
+    socket.receive({
+      a: "op",
+      c: "tripPlans",
+      d: "trip-key",
+      v: 3,
+      seq: 1,
+      error: {
+        code: "ERR_OT_OP_NOT_APPLIED",
+        message: "Referenced element is out of bounds",
+      },
+    });
+
+    await expect(submission).rejects.toMatchObject({
+      code: "ERR_OT_OP_NOT_APPLIED",
+      message: "Referenced element is out of bounds",
+    });
   });
 });

@@ -228,45 +228,55 @@ export class WanderlogClient {
   }
 
   async addPlace(input: AddPlaceInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = input.day
-      ? findDaySection(snapshot, input.day)
-      : findFirstDaySection(snapshot);
-    const blocks = getSectionBlocks(match.section);
-    const placeBlock = createPlaceBlock(input, await this.getAuthor());
+    const author = await this.getAuthor();
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = input.day
+        ? findDaySection(snapshot, input.day)
+        : findFirstDaySection(snapshot);
+      const blocks = getSectionBlocks(match.section);
+      const placeBlock = createPlaceBlock(input, author);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-        li: placeBlock,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
+          li: placeBlock,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Added ${input.place} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added ${input.place} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async addNote(input: AddNoteInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = input.day
-      ? findDaySection(snapshot, input.day)
-      : findFirstDaySection(snapshot);
-    const blocks = getSectionBlocks(match.section);
-    const noteBlock = createNoteBlock(input.text, await this.getAuthor());
+    const author = await this.getAuthor();
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = input.day
+        ? findDaySection(snapshot, input.day)
+        : findFirstDaySection(snapshot);
+      const blocks = getSectionBlocks(match.section);
+      const noteBlock = createNoteBlock(input.text, author);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-        li: noteBlock,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
+          li: noteBlock,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Added note to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added note to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async addHotel(input: AddHotelInput): Promise<TripMutationResult> {
@@ -276,88 +286,101 @@ export class WanderlogClient {
       );
     }
 
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findFirstDaySection(snapshot);
-    const blocks = getSectionBlocks(match.section);
     const author = await this.getAuthor();
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findFirstDaySection(snapshot);
+      const blocks = getSectionBlocks(match.section);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-        li: {
-          ...createPlaceBlock(
-            { tripId: input.tripId, place: input.hotel },
-            author,
-          ),
-          hotel: { checkIn: input.checkIn, checkOut: input.checkOut },
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
+          li: {
+            ...createPlaceBlock(
+              { tripId: input.tripId, place: input.hotel },
+              author,
+            ),
+            hotel: { checkIn: input.checkIn, checkOut: input.checkOut },
+          },
         },
-      },
-    ]);
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Added ${input.hotel} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added ${input.hotel} to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async addExpense(input: AddExpenseInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const expenses = getRawExpenses(snapshot);
-    const today = new Date().toISOString().slice(0, 10);
-    const expense: Record<string, unknown> = {
-      id: Date.now(),
-      description: input.title,
-      amount: {
-        amount: input.amount,
-        currencyCode: input.currency.toUpperCase(),
-      },
-      category: "other",
-      date: today,
-      associatedDate: today,
-      blockId: null,
-      paidBy: input.paidBy,
-      splitWith: input.splitWith ?? [],
-    };
-    if (input.note !== undefined) {
-      expense.note = input.note;
-    }
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const expenses = getRawExpenses(snapshot);
+      const today = new Date().toISOString().slice(0, 10);
+      const expense: Record<string, unknown> = {
+        id: Date.now(),
+        description: input.title,
+        amount: {
+          amount: input.amount,
+          currencyCode: input.currency.toUpperCase(),
+        },
+        category: "other",
+        date: today,
+        associatedDate: today,
+        blockId: null,
+        paidBy: input.paidBy,
+        splitWith: input.splitWith ?? [],
+      };
+      if (input.note !== undefined) {
+        expense.note = input.note;
+      }
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "budget", "expenses", expenses.length],
-        li: expense,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "budget", "expenses", expenses.length],
+          li: expense,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Added expense ${input.title} to ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added expense ${input.title} to ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async addChecklist(input: AddChecklistInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = input.day
-      ? findDaySection(snapshot, input.day)
-      : findFirstDaySection(snapshot);
-    const blocks = getSectionBlocks(match.section);
-    const checklistBlock = createChecklistBlock(
-      input.items,
-      input.title ?? "Checklist",
-      await this.getAuthor(),
-    );
+    const author = await this.getAuthor();
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = input.day
+        ? findDaySection(snapshot, input.day)
+        : findFirstDaySection(snapshot);
+      const blocks = getSectionBlocks(match.section);
+      const checklistBlock = createChecklistBlock(
+        input.items,
+        input.title ?? "Checklist",
+        author,
+      );
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-        li: checklistBlock,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
+          li: checklistBlock,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Added checklist to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added checklist to day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async annotatePlace(input: AnnotatePlaceInput): Promise<TripMutationResult> {
@@ -367,122 +390,132 @@ export class WanderlogClient {
       );
     }
 
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const resolved = resolvePlaceRef(snapshot, input.place);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const resolved = resolvePlaceRef(snapshot, input.place);
 
-    if (resolved.kind === "none") {
-      throw new Error(
-        `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
-      );
-    }
-    if (resolved.kind === "ambiguous") {
-      const names = resolved.candidates.map((c) => c.name).join(", ");
-      throw new Error(
-        `Multiple places matching "${input.place}" found: ${names}.`,
-      );
-    }
+      if (resolved.kind === "none") {
+        throw new Error(
+          `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
+        );
+      }
+      if (resolved.kind === "ambiguous") {
+        const names = resolved.candidates.map((c) => c.name).join(", ");
+        throw new Error(
+          `Multiple places matching "${input.place}" found: ${names}.`,
+        );
+      }
 
-    const match = resolved.match;
-    const block = match.block as Record<string, unknown>;
-    const path = [
-      "itinerary",
-      "sections",
-      match.sectionIndex,
-      "blocks",
-      match.blockIndex,
-    ];
-    const ops: Json0Op[] = [];
+      const match = resolved.match;
+      const block = match.block as Record<string, unknown>;
+      const path = [
+        "itinerary",
+        "sections",
+        match.sectionIndex,
+        "blocks",
+        match.blockIndex,
+      ];
+      const ops: Json0Op[] = [];
 
-    if (input.note) {
-      ops.push({
-        p: [...path, "text"],
-        t: "rich-text",
-        o: [{ insert: `${input.note}\n` }],
-      });
-    }
-    if (input.startTime) {
-      ops.push(
-        createObjectSetOp(
-          [...path, "startTime"],
-          block,
-          "startTime",
-          input.startTime,
-        ),
-      );
-    }
-    if (input.endTime) {
-      ops.push(
-        createObjectSetOp(
-          [...path, "endTime"],
-          block,
-          "endTime",
-          input.endTime,
-        ),
-      );
-    }
+      if (input.note) {
+        ops.push({
+          p: [...path, "text"],
+          t: "rich-text",
+          o: [{ insert: `${input.note}\n` }],
+        });
+      }
+      if (input.startTime) {
+        ops.push(
+          createObjectSetOp(
+            [...path, "startTime"],
+            block,
+            "startTime",
+            input.startTime,
+          ),
+        );
+      }
+      if (input.endTime) {
+        ops.push(
+          createObjectSetOp(
+            [...path, "endTime"],
+            block,
+            "endTime",
+            input.endTime,
+          ),
+        );
+      }
 
-    await this.tripMutationCache.submit(input.tripId, ops);
-
-    return {
-      tripId: input.tripId,
-      message: `Updated ${match.name} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated ${match.name} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async editNote(input: EditNoteInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findNoteTextMatch(snapshot, input.oldText);
-    const replacementOps: Array<Record<string, unknown>> = [];
-    if (match.offset > 0) {
-      replacementOps.push({ retain: match.offset });
-    }
-    replacementOps.push({ delete: input.oldText.length });
-    if (input.newText.length > 0) {
-      replacementOps.push({ insert: input.newText });
-    }
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findNoteTextMatch(snapshot, input.oldText);
+      const replacementOps: Array<Record<string, unknown>> = [];
+      if (match.offset > 0) {
+        replacementOps.push({ retain: match.offset });
+      }
+      replacementOps.push({ delete: input.oldText.length });
+      if (input.newText.length > 0) {
+        replacementOps.push({ insert: input.newText });
+      }
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: [
-          "itinerary",
-          "sections",
-          match.sectionIndex,
-          "blocks",
-          match.blockIndex,
-          "text",
-        ],
-        t: "rich-text",
-        o: replacementOps,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: [
+            "itinerary",
+            "sections",
+            match.sectionIndex,
+            "blocks",
+            match.blockIndex,
+            "text",
+          ],
+          t: "rich-text",
+          o: replacementOps,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Updated note in ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated note in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async removeNote(input: RemoveNoteInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findNoteTextMatch(snapshot, input.text);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findNoteTextMatch(snapshot, input.text);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: [
-          "itinerary",
-          "sections",
-          match.sectionIndex,
-          "blocks",
-          match.blockIndex,
-        ],
-        ld: match.block,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: [
+            "itinerary",
+            "sections",
+            match.sectionIndex,
+            "blocks",
+            match.blockIndex,
+          ],
+          ld: match.block,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Removed note from ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Removed note from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async listExpenses(input: ListExpensesInput): Promise<TripExpense[]> {
@@ -503,40 +536,49 @@ export class WanderlogClient {
       throw new Error("At least one new expense field is required.");
     }
 
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findSingleExpenseMatch(snapshot, input);
-    const ops = buildExpenseEditOps(match.index, match.expense, input);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findSingleExpenseMatch(snapshot, input);
+      const ops = buildExpenseEditOps(match.index, match.expense, input);
 
-    if (ops.length === 0) {
+      if (ops.length === 0) {
+        return {
+          ops: [],
+          result: {
+            tripId: input.tripId,
+            message: `No changes needed for ${formatExpenseLabel(match.expense)} in ${getSnapshotTitle(snapshot)}.`,
+          },
+        };
+      }
+
       return {
-        tripId: input.tripId,
-        message: `No changes needed for ${formatExpenseLabel(match.expense)} in ${getSnapshotTitle(snapshot)}.`,
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated expense ${formatExpenseLabel(match.expense)} in ${getSnapshotTitle(snapshot)}.`,
+        },
       };
-    }
-
-    await this.tripMutationCache.submit(input.tripId, ops);
-
-    return {
-      tripId: input.tripId,
-      message: `Updated expense ${formatExpenseLabel(match.expense)} in ${getSnapshotTitle(snapshot)}.`,
-    };
+    });
   }
 
   async removeExpense(input: RemoveExpenseInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findSingleExpenseMatch(snapshot, input);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findSingleExpenseMatch(snapshot, input);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: ["itinerary", "budget", "expenses", match.index],
-        ld: match.expense,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: ["itinerary", "budget", "expenses", match.index],
+          ld: match.expense,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Removed expense ${formatExpenseLabel(match.expense)} from ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Removed expense ${formatExpenseLabel(match.expense)} from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async updateTripDates(
@@ -548,176 +590,207 @@ export class WanderlogClient {
       );
     }
 
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const ops = buildUpdateTripDateOps(snapshot, input);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const ops = buildUpdateTripDateOps(snapshot, input);
 
-    if (ops.length === 0) {
+      if (ops.length === 0) {
+        return {
+          ops: [],
+          result: {
+            tripId: input.tripId,
+            message: `Trip dates already match ${input.startDate} to ${input.endDate}.`,
+          },
+        };
+      }
+
       return {
-        tripId: input.tripId,
-        message: `Trip dates already match ${input.startDate} to ${input.endDate}.`,
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated trip dates in ${getSnapshotTitle(snapshot)} to ${input.startDate} to ${input.endDate}.`,
+        },
       };
-    }
-
-    await this.tripMutationCache.submit(input.tripId, ops);
-
-    return {
-      tripId: input.tripId,
-      message: `Updated trip dates in ${getSnapshotTitle(snapshot)} to ${input.startDate} to ${input.endDate}.`,
-    };
+    });
   }
 
   async renameDay(input: RenameDayInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const match = findDaySection(snapshot, input.day);
-    const section = match.section;
-    const oldHeading =
-      typeof section.heading === "string" ? section.heading : undefined;
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const match = findDaySection(snapshot, input.day);
+      const section = match.section;
+      const oldHeading =
+        typeof section.heading === "string" ? section.heading : undefined;
 
-    if (oldHeading === input.heading) {
+      if (oldHeading === input.heading) {
+        return {
+          ops: [],
+          result: {
+            tripId: input.tripId,
+            message: `Day ${match.date} already has heading "${input.heading}".`,
+          },
+        };
+      }
+
+      const ops: Json0Op[] = [
+        createObjectSetOp(
+          ["itinerary", "sections", match.index, "heading"],
+          section,
+          "heading",
+          input.heading,
+        ),
+      ];
+
       return {
-        tripId: input.tripId,
-        message: `Day ${match.date} already has heading "${input.heading}".`,
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Renamed day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
+        },
       };
-    }
-
-    await this.tripMutationCache.submit(input.tripId, [
-      createObjectSetOp(
-        ["itinerary", "sections", match.index, "heading"],
-        section,
-        "heading",
-        input.heading,
-      ),
-    ]);
-
-    return {
-      tripId: input.tripId,
-      message: `Renamed day ${match.date} in ${getSnapshotTitle(snapshot)}.`,
-    };
+    });
   }
 
   async removePlace(input: RemovePlaceInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const resolved = resolvePlaceRef(snapshot, input.place);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const resolved = resolvePlaceRef(snapshot, input.place);
 
-    if (resolved.kind === "none") {
-      throw new Error(
-        `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
-      );
-    }
-    if (resolved.kind === "ambiguous") {
-      const names = resolved.candidates.map((c) => c.name).join(", ");
-      throw new Error(
-        `Multiple places matching "${input.place}" found: ${names}.`,
-      );
-    }
+      if (resolved.kind === "none") {
+        throw new Error(
+          `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
+        );
+      }
+      if (resolved.kind === "ambiguous") {
+        const names = resolved.candidates.map((c) => c.name).join(", ");
+        throw new Error(
+          `Multiple places matching "${input.place}" found: ${names}.`,
+        );
+      }
 
-    const match = resolved.match;
+      const match = resolved.match;
 
-    await this.tripMutationCache.submit(input.tripId, [
-      {
-        p: [
-          "itinerary",
-          "sections",
-          match.sectionIndex,
-          "blocks",
-          match.blockIndex,
-        ],
-        ld: match.block,
-      },
-    ]);
+      const ops: Json0Op[] = [
+        {
+          p: [
+            "itinerary",
+            "sections",
+            match.sectionIndex,
+            "blocks",
+            match.blockIndex,
+          ],
+          ld: match.block,
+        },
+      ];
 
-    return {
-      tripId: input.tripId,
-      message: `Removed ${match.name} from ${getSnapshotTitle(snapshot)}.`,
-    };
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Removed ${match.name} from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async addSection(input: AddSectionInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const sections = getItinerarySections(snapshot);
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
 
-    let insertIndex: number;
-    if (input.afterSection !== undefined) {
-      const found = findSectionByNormalizedHeading(
-        sections,
-        input.afterSection,
-      );
-      insertIndex = found + 1;
-    } else {
-      insertIndex = sections.length;
-    }
+      let insertIndex: number;
+      if (input.afterSection !== undefined) {
+        const found = findSectionByNormalizedHeading(
+          sections,
+          input.afterSection,
+        );
+        insertIndex = found + 1;
+      } else {
+        insertIndex = sections.length;
+      }
 
-    const heading = input.heading ?? "";
-    const section = createCustomSection(heading);
+      const heading = input.heading ?? "";
+      const section = createCustomSection(heading);
 
-    await this.tripMutationCache.submit(input.tripId, [
-      { p: ["itinerary", "sections", insertIndex], li: section },
-    ]);
+      const ops: Json0Op[] = [
+        { p: ["itinerary", "sections", insertIndex], li: section },
+      ];
 
-    const headingLabel = heading || "(untitled)";
-    const positionLabel = input.afterSection
-      ? `after "${input.afterSection}"`
-      : "at the end";
-    return {
-      tripId: input.tripId,
-      message: `Added section "${headingLabel}" ${positionLabel} in ${getSnapshotTitle(snapshot)}.`,
-    };
+      const headingLabel = heading || "(untitled)";
+      const positionLabel = input.afterSection
+        ? `after "${input.afterSection}"`
+        : "at the end";
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Added section "${headingLabel}" ${positionLabel} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   async updateSection(input: UpdateSectionInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const sections = getItinerarySections(snapshot);
-    const index = findSectionByNormalizedHeading(sections, input.section);
-    const section = sections[index] as Record<string, unknown>;
-    assertCustomSection(section, "renamed");
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const index = findSectionByNormalizedHeading(sections, input.section);
+      const section = sections[index] as Record<string, unknown>;
+      assertCustomSection(section, "renamed");
 
-    const oldHeading =
-      typeof section.heading === "string" ? section.heading : undefined;
-    const newHeading = input.heading;
+      const oldHeading =
+        typeof section.heading === "string" ? section.heading : undefined;
+      const newHeading = input.heading;
 
-    if (oldHeading === newHeading) {
+      if (oldHeading === newHeading) {
+        return {
+          ops: [],
+          result: {
+            tripId: input.tripId,
+            message: `Section heading is already "${newHeading || "(untitled)"}" — no change made.`,
+          },
+        };
+      }
+
+      const ops: Json0Op[] = [
+        createObjectSetOp(
+          ["itinerary", "sections", index, "heading"],
+          section,
+          "heading",
+          newHeading,
+        ),
+      ];
+
+      const oldLabel = oldHeading || "(untitled)";
+      const newLabel = newHeading || "(untitled)";
       return {
-        tripId: input.tripId,
-        message: `Section heading is already "${newHeading || "(untitled)"}" — no change made.`,
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Renamed section "${oldLabel}" → "${newLabel}" in ${getSnapshotTitle(snapshot)}.`,
+        },
       };
-    }
-
-    await this.tripMutationCache.submit(input.tripId, [
-      createObjectSetOp(
-        ["itinerary", "sections", index, "heading"],
-        section,
-        "heading",
-        newHeading,
-      ),
-    ]);
-
-    const oldLabel = oldHeading || "(untitled)";
-    const newLabel = newHeading || "(untitled)";
-    return {
-      tripId: input.tripId,
-      message: `Renamed section "${oldLabel}" → "${newLabel}" in ${getSnapshotTitle(snapshot)}.`,
-    };
+    });
   }
 
   async deleteSection(input: DeleteSectionInput): Promise<TripMutationResult> {
-    const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    const sections = getItinerarySections(snapshot);
-    const index = findSectionByNormalizedHeading(sections, input.section);
-    const section = sections[index] as Record<string, unknown>;
-    assertCustomSection(section, "deleted");
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const index = findSectionByNormalizedHeading(sections, input.section);
+      const section = sections[index] as Record<string, unknown>;
+      assertCustomSection(section, "deleted");
 
-    await this.tripMutationCache.submit(input.tripId, [
-      { p: ["itinerary", "sections", index], ld: section },
-    ]);
+      const ops: Json0Op[] = [
+        { p: ["itinerary", "sections", index], ld: section },
+      ];
 
-    const label =
-      typeof section.heading === "string" && section.heading
-        ? section.heading
-        : "(untitled)";
-    return {
-      tripId: input.tripId,
-      message: `Deleted section "${label}" from ${getSnapshotTitle(snapshot)}.`,
-    };
+      const label =
+        typeof section.heading === "string" && section.heading
+          ? section.heading
+          : "(untitled)";
+      return {
+        ops,
+        result: {
+          tripId: input.tripId,
+          message: `Deleted section "${label}" from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
   }
 
   private async request(
