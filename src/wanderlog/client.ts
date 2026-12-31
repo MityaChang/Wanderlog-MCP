@@ -10,6 +10,7 @@ import type {
   CreateTripInput,
   DeleteSectionInput,
   EditExpenseInput,
+  ExpenseReport,
   EditNoteInput,
   RemovePlaceInput,
   GuideSearchResult,
@@ -23,6 +24,7 @@ import type {
   RenameDayInput,
   RemoveExpenseInput,
   RemoveNoteInput,
+  SetBudgetInput,
   SearchGuidesInput,
   SearchPlacesInput,
   TripDetail,
@@ -43,7 +45,7 @@ import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
 import { findDaySections, listDaySections } from "./itinerary.js";
 import { TripMutationCache } from "./trip-cache.js";
-import { resolvePlaceRef } from "./resolvers/place-ref.js";
+import { type PlaceRefMatch, resolvePlaceRef } from "./resolvers/place-ref.js";
 import {
   getItinerarySections,
   isRecord,
@@ -315,26 +317,26 @@ export class WanderlogClient {
   }
 
   async addExpense(input: AddExpenseInput): Promise<TripMutationResult> {
+    const { userId } = await this.getAuthor();
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
       const expenses = getRawExpenses(snapshot);
-      const today = new Date().toISOString().slice(0, 10);
-      const expense: Record<string, unknown> = {
-        id: Date.now(),
+      const blockId = input.place
+        ? getBlockId(resolveSinglePlace(snapshot, input.place))
+        : null;
+      const expense = {
+        id: createMutationId(),
         description: input.title,
         amount: {
           amount: input.amount,
           currencyCode: input.currency.toUpperCase(),
         },
-        category: "other",
-        date: today,
-        associatedDate: today,
-        blockId: null,
-        paidBy: input.paidBy,
-        splitWith: input.splitWith ?? [],
+        category: input.category ?? "other",
+        date: input.date ?? new Date().toISOString().slice(0, 10),
+        blockId,
+        paidByUserId: userId,
+        paidByUser: { type: "registered", id: userId },
+        splitWith: { type: "individuals", users: [] },
       };
-      if (input.note !== undefined) {
-        expense.note = input.note;
-      }
 
       const ops: Json0Op[] = [
         {
@@ -391,21 +393,7 @@ export class WanderlogClient {
     }
 
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const resolved = resolvePlaceRef(snapshot, input.place);
-
-      if (resolved.kind === "none") {
-        throw new Error(
-          `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
-        );
-      }
-      if (resolved.kind === "ambiguous") {
-        const names = resolved.candidates.map((c) => c.name).join(", ");
-        throw new Error(
-          `Multiple places matching "${input.place}" found: ${names}.`,
-        );
-      }
-
-      const match = resolved.match;
+      const match = resolveSinglePlace(snapshot, input.place);
       const block = match.block as Record<string, unknown>;
       const path = [
         "itinerary",
@@ -518,11 +506,53 @@ export class WanderlogClient {
     });
   }
 
-  async listExpenses(input: ListExpensesInput): Promise<TripExpense[]> {
+  async listExpenses(input: ListExpensesInput): Promise<ExpenseReport> {
+    const { userId } = await this.getAuthor();
     const snapshot = await this.tripMutationCache.getSnapshot(input.tripId);
-    return findExpenseMatches(snapshot, input).map(({ index, expense }) =>
-      mapTripExpense(index, expense),
+    const placeNames = getPlaceNamesByBlockId(snapshot);
+    const expenses = findExpenseMatches(snapshot, input).map(
+      ({ index, expense }) =>
+        mapTripExpense(index, expense, placeNames, userId),
     );
+    return {
+      expenses,
+      totalsByCategory: totalByCategory(expenses),
+      budget: summarizeBudget(snapshot),
+    };
+  }
+
+  async setBudget(input: SetBudgetInput): Promise<TripMutationResult> {
+    const amount = {
+      amount: input.amount,
+      currencyCode: input.currency.toUpperCase(),
+    };
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const budget =
+        isRecord(snapshot) &&
+        isRecord(snapshot.itinerary) &&
+        isRecord(snapshot.itinerary.budget)
+          ? snapshot.itinerary.budget
+          : null;
+      if (!budget) {
+        throw new Error(
+          "This trip has no budget section to update. Open it once in Wanderlog, then try again.",
+        );
+      }
+      return {
+        ops: [
+          createObjectSetOp(
+            ["itinerary", "budget", "amount"],
+            budget,
+            "amount",
+            amount,
+          ),
+        ],
+        result: {
+          tripId: input.tripId,
+          message: `Set the budget of ${getSnapshotTitle(snapshot)} to ${amount.currencyCode} ${amount.amount}.`,
+        },
+      };
+    });
   }
 
   async editExpense(input: EditExpenseInput): Promise<TripMutationResult> {
@@ -531,14 +561,23 @@ export class WanderlogClient {
       input.newAmount !== undefined ||
       input.newCurrency !== undefined ||
       input.newCategory !== undefined ||
-      input.newDate !== undefined;
+      input.newDate !== undefined ||
+      input.newPlace !== undefined;
     if (!hasNewValue) {
       throw new Error("At least one new expense field is required.");
     }
 
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
       const match = findSingleExpenseMatch(snapshot, input);
-      const ops = buildExpenseEditOps(match.index, match.expense, input);
+      const newBlockId = input.newPlace
+        ? getBlockId(resolveSinglePlace(snapshot, input.newPlace))
+        : undefined;
+      const ops = buildExpenseEditOps(
+        match.index,
+        match.expense,
+        input,
+        newBlockId,
+      );
 
       if (ops.length === 0) {
         return {
@@ -651,21 +690,7 @@ export class WanderlogClient {
 
   async removePlace(input: RemovePlaceInput): Promise<TripMutationResult> {
     return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const resolved = resolvePlaceRef(snapshot, input.place);
-
-      if (resolved.kind === "none") {
-        throw new Error(
-          `No place matching "${input.place}" found. Use wanderlog_get_trip to see the places in this trip.`,
-        );
-      }
-      if (resolved.kind === "ambiguous") {
-        const names = resolved.candidates.map((c) => c.name).join(", ");
-        throw new Error(
-          `Multiple places matching "${input.place}" found: ${names}.`,
-        );
-      }
-
-      const match = resolved.match;
+      const match = resolveSinglePlace(snapshot, input.place);
 
       const ops: Json0Op[] = [
         {
@@ -1104,11 +1129,35 @@ function createPlaceBlock(
   };
 }
 
+function resolveSinglePlace(snapshot: unknown, ref: string): PlaceRefMatch {
+  const resolved = resolvePlaceRef(snapshot, ref);
+  if (resolved.kind === "none") {
+    throw new Error(
+      `No place matching "${ref}" found. Use wanderlog_get_trip to see the places in this trip.`,
+    );
+  }
+  if (resolved.kind === "ambiguous") {
+    const names = resolved.candidates.map((c) => c.name).join(", ");
+    throw new Error(`Multiple places matching "${ref}" found: ${names}.`);
+  }
+  return resolved.match;
+}
+
+function getBlockId(match: PlaceRefMatch): number {
+  const id = isRecord(match.block) ? match.block.id : undefined;
+  if (typeof id !== "number") {
+    throw new Error(
+      `${match.name} has no Wanderlog block id, so an expense cannot be linked to it.`,
+    );
+  }
+  return id;
+}
+
 function createObjectSetOp(
   path: Array<string | number>,
   source: Record<string, unknown>,
   key: string,
-  value: string | number,
+  value: unknown,
 ): Json0Op {
   const op: Json0Op = { p: path, oi: value };
   if (key in source) {
@@ -1258,9 +1307,20 @@ function buildExpenseEditOps(
   index: number,
   expense: Record<string, unknown>,
   input: EditExpenseInput,
+  newBlockId: number | undefined,
 ): Json0Op[] {
   const basePath = ["itinerary", "budget", "expenses", index];
   const ops: Json0Op[] = [];
+
+  if (newBlockId !== undefined) {
+    pushExpenseSetOp(
+      ops,
+      [...basePath, "blockId"],
+      expense,
+      "blockId",
+      newBlockId,
+    );
+  }
 
   if (input.newDescription !== undefined) {
     pushExpenseSetOp(
@@ -1344,9 +1404,75 @@ function getRawExpenses(snapshot: unknown): unknown[] {
   return budget.expenses;
 }
 
+function getPlaceNamesByBlockId(snapshot: unknown): Map<number, string> {
+  const names = new Map<number, string>();
+  forEachBlock(snapshot, (block) => {
+    if (
+      isRecord(block) &&
+      typeof block.id === "number" &&
+      isRecord(block.place) &&
+      typeof block.place.name === "string"
+    ) {
+      names.set(block.id, block.place.name);
+    }
+  });
+  return names;
+}
+
+function totalByCategory(
+  expenses: TripExpense[],
+): ExpenseReport["totalsByCategory"] {
+  const totals = new Map<string, ExpenseReport["totalsByCategory"][number]>();
+  for (const expense of expenses) {
+    if (expense.amount === null || expense.currency === null) {
+      continue;
+    }
+    const category = expense.category ?? "other";
+    const key = `${category}|${expense.currency}`;
+    const total = totals.get(key) ?? {
+      category,
+      currency: expense.currency,
+      amount: 0,
+    };
+    total.amount += expense.amount;
+    totals.set(key, total);
+  }
+  return [...totals.values()];
+}
+
+function summarizeBudget(snapshot: unknown): ExpenseReport["budget"] {
+  const budget =
+    isRecord(snapshot) &&
+    isRecord(snapshot.itinerary) &&
+    isRecord(snapshot.itinerary.budget)
+      ? snapshot.itinerary.budget
+      : null;
+  const amount = isRecord(budget?.amount) ? budget.amount : null;
+  if (
+    typeof amount?.amount !== "number" ||
+    amount.amount <= 0 ||
+    typeof amount.currencyCode !== "string"
+  ) {
+    return null;
+  }
+  const currency = amount.currencyCode.toUpperCase();
+  const spent = getRawExpenses(snapshot)
+    .filter(isRecord)
+    .filter((expense) => getExpenseCurrency(expense) === currency)
+    .reduce((sum, expense) => sum + (getExpenseAmount(expense) ?? 0), 0);
+  return {
+    amount: amount.amount,
+    currency,
+    spent,
+    remaining: amount.amount - spent,
+  };
+}
+
 function mapTripExpense(
   index: number,
   expense: Record<string, unknown>,
+  placeNames: Map<number, string>,
+  userId: number,
 ): TripExpense {
   return {
     index,
@@ -1359,6 +1485,11 @@ function mapTripExpense(
     category: typeof expense.category === "string" ? expense.category : null,
     description: getExpenseDescription(expense),
     date: typeof expense.date === "string" ? expense.date : null,
+    place:
+      typeof expense.blockId === "number"
+        ? (placeNames.get(expense.blockId) ?? null)
+        : null,
+    paidByYou: expense.paidByUserId === userId,
   };
 }
 

@@ -37,9 +37,12 @@ describe("live expense tools", () => {
   it("lists expenses with optional filters", async () => {
     const { client } = createLiveClient(createBudgetTrip());
 
-    await expect(
-      client.listExpenses({ tripId: "trip-key", currency: "usd" }),
-    ).resolves.toEqual([
+    const report = await client.listExpenses({
+      tripId: "trip-key",
+      currency: "usd",
+    });
+
+    expect(report.expenses).toEqual([
       {
         index: 0,
         id: 90001,
@@ -48,6 +51,8 @@ describe("live expense tools", () => {
         category: "food",
         description: "Lunch at Ichiran Ramen",
         date: "2026-04-01",
+        place: null,
+        paidByYou: false,
       },
       {
         index: 1,
@@ -57,6 +62,8 @@ describe("live expense tools", () => {
         category: "publicTransit",
         description: "Subway day pass",
         date: "2026-04-01",
+        place: null,
+        paidByYou: false,
       },
     ]);
   });
@@ -133,58 +140,6 @@ describe("live expense tools", () => {
     ]);
   });
 
-  it("appends an unlinked expense via JSON0 li op", async () => {
-    const { client, mutationClient } = createLiveClient(createBudgetTrip());
-
-    const result = await client.addExpense({
-      tripId: "trip-key",
-      title: "Dinner at Nobu",
-      amount: 45.5,
-      currency: "usd",
-      paidBy: "Alex",
-      splitWith: ["Sam"],
-    });
-
-    expect(result).toMatchObject({
-      tripId: "trip-key",
-      message: expect.stringContaining("Dinner at Nobu"),
-    });
-
-    expect(mutationClient.submitted).toHaveLength(1);
-    const [ops] = mutationClient.submitted;
-    expect(ops).toHaveLength(1);
-    const [op] = ops!;
-    expect(op!.p).toEqual(["itinerary", "budget", "expenses", 2]);
-    expect(op!.ld).toBeUndefined();
-    expect(op!.li).toMatchObject({
-      description: "Dinner at Nobu",
-      amount: { amount: 45.5, currencyCode: "USD" },
-      blockId: null,
-      paidBy: "Alex",
-      splitWith: ["Sam"],
-    });
-  });
-
-  it("preserves optional expense note and defaults splitWith to an empty list", async () => {
-    const { client, mutationClient } = createLiveClient(createBudgetTrip());
-
-    await client.addExpense({
-      tripId: "trip-key",
-      title: "Coffee",
-      amount: 4.5,
-      currency: "USD",
-      paidBy: "Alex",
-      note: "Use the station kiosk.",
-    });
-
-    expect(mutationClient.submitted[0]?.[0]?.li).toMatchObject({
-      description: "Coffee",
-      paidBy: "Alex",
-      splitWith: [],
-      note: "Use the station kiosk.",
-    });
-  });
-
   it("routes wanderlog_add_expense through the live client", async () => {
     const { client, mutationClient } = createLiveClient(createBudgetTrip());
     const { handlers } = registerTools(client);
@@ -194,7 +149,6 @@ describe("live expense tools", () => {
       title: "Shinkansen pass",
       amount: 120,
       currency: "USD",
-      paidBy: "Alex",
     });
 
     expect(mutationClient.submitted).toHaveLength(1);

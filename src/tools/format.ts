@@ -6,7 +6,7 @@ import type {
   PlaceSearchResult,
   TripDay,
   TripDetail,
-  TripExpense,
+  ExpenseReport,
   TripItem,
   TripSummary,
 } from "../wanderlog/types.js";
@@ -118,14 +118,22 @@ export function formatTripMutationResult(result: {
 
 export function formatExpenseListResult(
   tripId: string,
-  expenses: TripExpense[],
+  report: ExpenseReport,
 ): CallToolResult {
+  const { expenses, totalsByCategory, budget } = report;
+  const budgetLine = budget
+    ? `Budget: ${budget.currency} ${budget.amount}, spent ${budget.currency} ${budget.spent}, remaining ${budget.currency} ${budget.remaining} (expenses in other currencies are not counted).`
+    : "No budget set. Use wanderlog_set_budget to add one.";
+
   if (expenses.length === 0) {
     return {
       content: [
-        { type: "text", text: `No expenses found for trip ${tripId}.` },
+        {
+          type: "text",
+          text: `No expenses found for trip ${tripId}.\n${budgetLine}`,
+        },
       ],
-      structuredContent: { expenses },
+      structuredContent: { ...report },
     };
   }
 
@@ -135,17 +143,27 @@ export function formatExpenseListResult(
     const amount = expense.amount ?? "?";
     const category = expense.category ? ` (${expense.category})` : "";
     const date = expense.date ? ` on ${expense.date}` : "";
-    return `${index + 1}. ${currency} ${amount} - ${expense.description}${category}${date}`;
+    const place = expense.place ? ` at ${expense.place}` : "";
+    const payer = expense.paidByYou ? ", paid by you" : "";
+    return `${index + 1}. ${currency} ${amount} - ${expense.description}${category}${date}${place}${payer}`;
   });
+  const totals = totalsByCategory
+    .map((total) => `${total.category} ${total.currency} ${total.amount}`)
+    .join("; ");
 
   return {
     content: [
       {
         type: "text",
-        text: `${expenses.length} ${noun} for trip ${tripId}:\n${lines.join("\n")}`,
+        text: [
+          `${expenses.length} ${noun} for trip ${tripId}:`,
+          ...lines,
+          `Totals: ${totals}`,
+          budgetLine,
+        ].join("\n"),
       },
     ],
-    structuredContent: { expenses },
+    structuredContent: { ...report },
   };
 }
 

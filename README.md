@@ -238,7 +238,7 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_add_note`                  | Adds a practical note to one live day section.                    |
 | `wanderlog_add_hotel`                 | Adds a hotel to one live Wanderlog day section.                   |
 | `wanderlog_add_checklist`             | Adds a checklist to one live Wanderlog day section.               |
-| `wanderlog_add_expense`               | Adds an unlinked budget expense to a live Wanderlog trip.         |
+| `wanderlog_add_expense`               | Adds an expense you paid, optionally linked to a place.           |
 | `wanderlog_annotate_place`            | Updates an existing live place note or time.                      |
 | `wanderlog_edit_note`                 | Replaces text in one existing live note.                          |
 | `wanderlog_remove_note`               | Removes one existing live note.                                   |
@@ -246,9 +246,10 @@ your account has no trips, it should say no Wanderlog trips were found.
 | `wanderlog_add_section`               | Adds a new custom section to a live Wanderlog trip itinerary.     |
 | `wanderlog_update_section`            | Renames the heading of a custom section in a live Wanderlog trip. |
 | `wanderlog_delete_section`            | Permanently deletes a custom section and all its blocks.          |
-| `wanderlog_list_expenses`             | Lists live budget expenses for a trip.                            |
+| `wanderlog_list_expenses`             | Lists expenses with totals by category and budget left.           |
 | `wanderlog_edit_expense`              | Edits one live budget expense.                                    |
 | `wanderlog_remove_expense`            | Removes one live budget expense.                                  |
+| `wanderlog_set_budget`                | Sets the trip budget amount and currency.                         |
 | `wanderlog_update_trip_dates`         | Updates live trip dates and day sections.                         |
 | `wanderlog_rename_day`                | Renames one live day heading.                                     |
 
