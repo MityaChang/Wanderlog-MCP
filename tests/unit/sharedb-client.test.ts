@@ -59,12 +59,15 @@ describe("ShareDbClient", () => {
     vi.useRealTimers();
   });
 
-  it("handshakes before subscribing to the trip document", async () => {
+  it("handshakes after the server init, then subscribes", async () => {
     const socket = new FakeSocket();
     const client = createClient(socket);
     const subscription = client.subscribe();
 
     socket.open();
+    expect(socket.sent).toEqual([]);
+
+    socket.receive({ a: "init", protocol: 1, protocolMinor: 2 });
     expect(socket.sent).toEqual([
       { a: "hs", id: null, protocol: 1, protocolMinor: 2 },
     ]);
