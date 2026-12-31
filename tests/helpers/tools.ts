@@ -4,7 +4,7 @@ export type TripClient = Parameters<typeof registerTripTools>[1];
 export type ToolHandler = (input: unknown) => Promise<unknown>;
 export type ToolDefinition = {
   description?: string;
-  inputSchema?: Record<string, { safeParse: (input: unknown) => unknown }>;
+  inputSchema?: { safeParse: (input: unknown) => { success: boolean } };
   annotations?: Record<string, unknown>;
 };
 

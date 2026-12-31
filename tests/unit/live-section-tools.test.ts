@@ -63,9 +63,10 @@ describe("live add section tools", () => {
     });
     const { handlers, definitions } = registerTools(client);
 
-    const headingSchema = definitions.get("wanderlog_add_section")?.inputSchema
-      ?.heading;
-    expect(headingSchema?.safeParse("")).toMatchObject({ success: true });
+    const inputSchema = definitions.get("wanderlog_add_section")?.inputSchema;
+    expect(
+      inputSchema?.safeParse({ tripId: "trip-key", heading: "" }),
+    ).toMatchObject({ success: true });
 
     await handlers.get("wanderlog_add_section")?.({
       tripId: "trip-key",

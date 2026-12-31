@@ -53,7 +53,8 @@ export const expenseTools = [
   defineTool({
     name: "wanderlog_list_expenses",
     title: "List Wanderlog expenses",
-    description: "List live budget expenses for a Wanderlog trip.",
+    description:
+      "List live budget expenses for a Wanderlog trip. Returns amount, currency, description, category and date for each expense.",
     input: expenseFilter,
     annotations: readHints(),
     run: async (client, input) =>
@@ -77,7 +78,7 @@ export const expenseTools = [
       newCategory: z.string().min(1).optional().describe("New category."),
       newDate: isoDate("New expense date, YYYY-MM-DD.").optional(),
     },
-    annotations: writeHints(),
+    annotations: writeHints({ destructive: true, idempotent: true }),
     run: async (client, input) =>
       formatTripMutationResult(await client.editExpense(input)),
   }),

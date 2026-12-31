@@ -4,6 +4,7 @@ import {
   defineTool,
   isoDate,
   readHints,
+  type TripClient,
   tripKey,
   writeHints,
 } from "./define.js";
@@ -16,16 +17,26 @@ import {
   formatTripUrlResult,
 } from "./format.js";
 
-const tripId = z
-  .string()
-  .min(1)
-  .describe("Wanderlog trip ID, for example 12345.");
+async function requireTrip(
+  client: TripClient,
+  tripId: string,
+  options: { day?: number } = {},
+) {
+  const trip = await client.getTrip(tripId, options);
+  if (!trip) {
+    throw new Error(
+      `Wanderlog trip "${tripId}" not found. Use wanderlog_list_trips to find the trip key.`,
+    );
+  }
+  return trip;
+}
 
 export const tripTools = [
   defineTool({
     name: "wanderlog_list_trips",
     title: "List Wanderlog trips",
-    description: "List trips in the authenticated Wanderlog account.",
+    description:
+      "List trips in the authenticated Wanderlog account. Returns each trip's key, title, dates and URL; pass the key as tripId to the other tools.",
     input: {},
     annotations: readHints(),
     run: async (client) => formatTripListResult(await client.listTrips()),
@@ -33,9 +44,10 @@ export const tripTools = [
   defineTool({
     name: "wanderlog_get_trip",
     title: "Get Wanderlog trip",
-    description: "View a full Wanderlog itinerary, or filter to one day.",
+    description:
+      "View a full Wanderlog itinerary, or filter to one day. Returns each day's places and notes with times; long trips are cut short with a hint to read the remaining days with the day filter.",
     input: {
-      tripId,
+      tripId: tripKey,
       day: z
         .number()
         .int()
@@ -45,30 +57,31 @@ export const tripTools = [
     },
     annotations: readHints(),
     run: async (client, { tripId, day }) =>
-      formatTripDetailResult(await client.getTrip(tripId, { day })),
+      formatTripDetailResult(await requireTrip(client, tripId, { day })),
   }),
   defineTool({
     name: "wanderlog_get_trip_url",
     title: "Get Wanderlog trip URL",
     description: "Get a shareable wanderlog.com link for a trip.",
-    input: { tripId },
+    input: { tripId: tripKey },
     annotations: readHints(),
     run: async (client, { tripId }) =>
-      formatTripUrlResult(await client.getTrip(tripId)),
+      formatTripUrlResult(await requireTrip(client, tripId)),
   }),
   defineTool({
     name: "wanderlog_get_trip_forwarding_email",
     title: "Get Wanderlog trip import email",
     description: "Get a trip's trip+<id>@wanderlog.com import address.",
-    input: { tripId },
+    input: { tripId: tripKey },
     annotations: readHints(),
     run: async (client, { tripId }) =>
-      formatTripForwardingEmailResult(await client.getTrip(tripId)),
+      formatTripForwardingEmailResult(await requireTrip(client, tripId)),
   }),
   defineTool({
     name: "wanderlog_create_trip",
     title: "Create Wanderlog trip",
-    description: "Create a new Wanderlog trip with destination and dates.",
+    description:
+      "Create a new Wanderlog trip with destination and dates. Returns the new trip key; then add content with wanderlog_add_place and wanderlog_add_note.",
     input: {
       destination: z
         .string()
@@ -121,7 +134,7 @@ export const tripTools = [
         .string()
         .describe("New day heading. Use empty string to clear."),
     },
-    annotations: writeHints(),
+    annotations: writeHints({ destructive: true, idempotent: true }),
     run: async (client, input) =>
       formatTripMutationResult(await client.renameDay(input)),
   }),
