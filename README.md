@@ -185,6 +185,14 @@ I paid 45 for dinner at Ichiran. Add it to my Tokyo budget. How much is left?
 Move the ramen shop from day 1 to my "Food" list.
 ```
 
+```text
+I'm on SQ 634 on 1 April, then the shinkansen to Kyoto on the 3rd. Add both.
+```
+
+```text
+Add Senso-ji to my Tokyo journal for 1 April at 7:30: "Went before the crowds."
+```
+
 ## Tools
 
 The assistant picks these for you. The table is here so you know what it can
@@ -220,8 +228,9 @@ do.
 | --- | --- |
 | `wanderlog_add_place` | Adds a real place, with its map pin and photos, to a day or list. |
 | `wanderlog_add_hotel` | Adds a hotel with check-in and check-out dates. |
-| `wanderlog_add_note` | Adds a note to a day or list. |
+| `wanderlog_add_note` | Adds a note to a day or list. Bold, italic, links and lists are kept. |
 | `wanderlog_add_checklist` | Adds a checklist to a day or list. |
+| `wanderlog_update_checklist` | Ticks, unticks, adds, removes or renames checklist items. |
 | `wanderlog_annotate_place` | Sets a place's note or start and end times. |
 | `wanderlog_edit_note` | Replaces text in a note. |
 | `wanderlog_move_place` | Moves a place to another day or list, or to a new position. |
@@ -230,6 +239,16 @@ do.
 | `wanderlog_update_section` | Renames a custom list. |
 | `wanderlog_reorder_section` | Moves a custom list up or down. |
 | `wanderlog_delete_section` | Deletes a custom list and everything in it. |
+
+### Flights, trains and rental cars
+
+These go in the same reservation sections the Wanderlog app uses.
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_add_flight` | Adds a flight; Wanderlog fills in the airports and times from the flight number. |
+| `wanderlog_add_transit` | Adds a train, bus or ferry between two places. |
+| `wanderlog_add_rental_car` | Adds a rental car with pick-up and drop-off places and dates. |
 
 ### Budget
 
@@ -240,6 +259,18 @@ do.
 | `wanderlog_edit_expense` | Changes an expense's amount, category, date or linked place. |
 | `wanderlog_remove_expense` | Deletes an expense. |
 | `wanderlog_set_budget` | Sets the trip's total budget. |
+
+### Journal
+
+The journal is the trip's travelogue: places you actually visited, with dates
+and notes. It is separate from the itinerary.
+
+| Tool | What it does |
+| --- | --- |
+| `wanderlog_list_journal` | Lists the journal stops in date order. |
+| `wanderlog_add_journal_stop` | Adds a visited place with a date, time and notes. |
+| `wanderlog_edit_journal_stop` | Changes a stop's title, date, time or notes. |
+| `wanderlog_remove_journal_stop` | Deletes a stop. |
 
 When a reference such as "the Louvre" or "the note about tickets" matches more
 than one thing, the tool lists the matches and changes nothing. You can then

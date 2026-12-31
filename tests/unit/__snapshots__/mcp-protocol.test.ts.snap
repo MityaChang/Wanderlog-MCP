@@ -140,7 +140,71 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Add a hotel to the first live Wanderlog day section.",
+    "description": "Add a flight to the trip's Flights section. Wanderlog looks up the airports and scheduled times from the airline code, flight number and departure date.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "airline": {
+          "description": "Two-character IATA airline code, e.g. "SQ".",
+          "pattern": "^[A-Za-z0-9]{2}$",
+          "type": "string",
+        },
+        "airlineName": {
+          "description": "Airline name shown in the app, e.g. "Singapore Airlines".",
+          "minLength": 1,
+          "type": "string",
+        },
+        "date": {
+          "description": "Departure date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "departAirport": {
+          "description": "IATA code of the departure airport. Needed only when the flight has several legs.",
+          "maxLength": 3,
+          "minLength": 3,
+          "type": "string",
+        },
+        "flightNumber": {
+          "description": "Flight number without the airline code, e.g. 634.",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer",
+        },
+        "note": {
+          "description": "Optional note, e.g. a booking reference or seat.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "airline",
+        "flightNumber",
+        "date",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_flight",
+    "title": "Add Wanderlog flight",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a hotel with check-in and check-out dates to the trip's hotels and lodging section, where the Wanderlog app keeps them. The section is created if the trip has none.",
     "execution": undefined,
     "icons": undefined,
     "inputSchema": {
@@ -192,6 +256,67 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
+    "description": "Add a visited place to a trip's journal with a date, time and notes. The stop is placed in date order and does not change the itinerary.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "description": "Visit date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "place": {
+          "description": "Place visited. Without placeId, the top Wanderlog match near the trip destination is used.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "placeId": {
+          "description": "Place ID from wanderlog_search_places. When given, it picks the exact place and the name is only a label.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "text": {
+          "description": "Notes about the visit.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "time": {
+          "description": "Visit time in HH:mm, local to the trip. Defaults to 10:00.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "title": {
+          "description": "Stop title. Defaults to the place name.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "place",
+        "date",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_journal_stop",
+    "title": "Add Wanderlog journal stop",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
     "description": "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts "day 2", a date, or the day's heading, and section targets a list instead.",
     "execution": undefined,
     "icons": undefined,
@@ -210,7 +335,7 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
           "type": "string",
         },
         "text": {
-          "description": "Plain-text note content.",
+          "description": "Note text. Supports **bold**, *italic*, [links](https://…), and lines starting with "- " or "1. " for lists.",
           "minLength": 1,
           "type": "string",
         },
@@ -302,6 +427,73 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
+    "description": "Add a rental car with pick-up and drop-off locations and dates to the trip's Rental cars section.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "dropOff": {
+          "description": "Drop-off location. Defaults to the pick-up location. The top Wanderlog match near the trip destination is used.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "dropOffDate": {
+          "description": "Drop-off date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "dropOffTime": {
+          "description": "Optional drop-off time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "note": {
+          "description": "Optional note, e.g. a booking reference or seat.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "pickUp": {
+          "description": "Pick-up location, e.g. a rental office or airport. The top Wanderlog match near the trip destination is used.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "pickUpDate": {
+          "description": "Pick-up date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "pickUpTime": {
+          "description": "Optional pick-up time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "pickUp",
+        "pickUpDate",
+        "dropOffDate",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_rental_car",
+    "title": "Add Wanderlog rental car",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
     "description": "Add a new custom section to a live Wanderlog trip itinerary. Sections group places, notes, and other blocks thematically. The new section is empty; add content with wanderlog_add_place, wanderlog_add_note, or wanderlog_add_checklist.",
     "execution": undefined,
     "icons": undefined,
@@ -331,6 +523,88 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_add_section",
     "title": "Add Wanderlog section",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Add a train, bus or ferry journey between two places to the trip's transit section.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "arriveDate": {
+          "description": "Arrival date if different from the departure date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "arriveTime": {
+          "description": "Optional arrival time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "carrier": {
+          "description": "Optional operator, e.g. "JR Central".",
+          "minLength": 1,
+          "type": "string",
+        },
+        "date": {
+          "description": "Departure date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "departTime": {
+          "description": "Optional departure time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "from": {
+          "description": "Departure station, port or city. The top Wanderlog match near the trip destination is used.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "mode": {
+          "description": "Kind of journey.",
+          "enum": [
+            "train",
+            "bus",
+            "ferry",
+          ],
+          "type": "string",
+        },
+        "note": {
+          "description": "Optional note, e.g. a booking reference or seat.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "to": {
+          "description": "Arrival station, port or city. The top Wanderlog match near the trip destination is used.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "mode",
+        "from",
+        "to",
+        "date",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_add_transit",
+    "title": "Add Wanderlog train, bus or ferry",
   },
   {
     "_meta": undefined,
@@ -575,7 +849,66 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": false,
     },
-    "description": "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
+    "description": "Change a journal stop's title, date, time or notes. New notes replace the old ones.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "description": "New visit date, YYYY-MM-DD.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "stop": {
+          "description": "Journal stop title, or part of it, from wanderlog_list_journal.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "stopDate": {
+          "description": "Only match stops on this date, YYYY-MM-DD. Use it when titles repeat.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "text": {
+          "description": "New notes. Empty clears them.",
+          "type": "string",
+        },
+        "time": {
+          "description": "New visit time in HH:mm.",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "type": "string",
+        },
+        "title": {
+          "description": "New title.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "stop",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_edit_journal_stop",
+    "title": "Edit Wanderlog journal stop",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Replace text in one existing Wanderlog note. oldText is matched against the note's plain text, without Markdown, and must match exactly one note; newText is inserted as plain text. Use wanderlog_remove_item to delete a note instead.",
     "execution": undefined,
     "icons": undefined,
     "inputSchema": {
@@ -858,6 +1191,35 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
       "openWorldHint": true,
       "readOnlyHint": true,
     },
+    "description": "List the stops in a trip's journal (the travelogue of places you visited), in date order, with each stop's date, time and notes.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_list_journal",
+    "title": "List Wanderlog journal",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true,
+      "readOnlyHint": true,
+    },
     "description": "List trips in the authenticated Wanderlog account. Returns each trip's key, title, dates and URL; pass the key as tripId to the other tools.",
     "execution": undefined,
     "icons": undefined,
@@ -1015,6 +1377,46 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_remove_item",
     "title": "Remove Wanderlog item",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Delete one stop from a trip's journal.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "stop": {
+          "description": "Journal stop title, or part of it, from wanderlog_list_journal.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "stopDate": {
+          "description": "Only match stops on this date, YYYY-MM-DD. Use it when titles repeat.",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "tripId",
+        "stop",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_remove_journal_stop",
+    "title": "Remove Wanderlog journal stop",
   },
   {
     "_meta": undefined,
@@ -1326,6 +1728,81 @@ exports[`MCP protocol > lists every tool with its schema and annotations 1`] = `
     },
     "name": "wanderlog_sort_day",
     "title": "Sort Wanderlog day by time",
+  },
+  {
+    "_meta": undefined,
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": true,
+      "readOnlyHint": false,
+    },
+    "description": "Tick, untick, add, remove or rename items in an existing checklist, in one change. Items match their text; an exact match wins over a partial one.",
+    "execution": undefined,
+    "icons": undefined,
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "add": {
+          "description": "New items, added unticked at the end.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "check": {
+          "description": "Items to tick.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "checklist": {
+          "description": "Checklist title. Optional when the trip has one checklist.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "remove": {
+          "description": "Items to delete.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+        "title": {
+          "description": "New checklist title.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "tripId": {
+          "description": "Wanderlog trip key from wanderlog_list_trips.",
+          "minLength": 1,
+          "type": "string",
+        },
+        "uncheck": {
+          "description": "Items to untick.",
+          "items": {
+            "minLength": 1,
+            "type": "string",
+          },
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "tripId",
+      ],
+      "type": "object",
+    },
+    "name": "wanderlog_update_checklist",
+    "title": "Update Wanderlog checklist",
   },
   {
     "_meta": undefined,

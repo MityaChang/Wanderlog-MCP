@@ -13,6 +13,9 @@ import {
 } from "./define.js";
 import { formatTripMutationResult } from "./format.js";
 
+const checklistItems = (description: string) =>
+  z.array(z.string().min(1)).min(1).optional().describe(description);
+
 export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_place",
@@ -55,7 +58,12 @@ export const itineraryTools = [
       "Add a practical note to one live Wanderlog day or list. Defaults to the first day; day accepts \"day 2\", a date, or the day's heading, and section targets a list instead.",
     input: {
       tripId: tripKey,
-      text: z.string().min(1).describe("Plain-text note content."),
+      text: z
+        .string()
+        .min(1)
+        .describe(
+          'Note text. Supports **bold**, *italic*, [links](https://…), and lines starting with "- " or "1. " for lists.',
+        ),
       day: optionalDay,
       section: optionalSection,
     },
@@ -66,7 +74,8 @@ export const itineraryTools = [
   defineTool({
     name: "wanderlog_add_hotel",
     title: "Add Wanderlog hotel",
-    description: "Add a hotel to the first live Wanderlog day section.",
+    description:
+      "Add a hotel with check-in and check-out dates to the trip's hotels and lodging section, where the Wanderlog app keeps them. The section is created if the trip has none.",
     input: {
       tripId: tripKey,
       hotel: z
@@ -110,6 +119,28 @@ export const itineraryTools = [
       formatTripMutationResult(await client.addChecklist(input)),
   }),
   defineTool({
+    name: "wanderlog_update_checklist",
+    title: "Update Wanderlog checklist",
+    description:
+      "Tick, untick, add, remove or rename items in an existing checklist, in one change. Items match their text; an exact match wins over a partial one.",
+    input: {
+      tripId: tripKey,
+      checklist: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("Checklist title. Optional when the trip has one checklist."),
+      check: checklistItems("Items to tick."),
+      uncheck: checklistItems("Items to untick."),
+      add: checklistItems("New items, added unticked at the end."),
+      remove: checklistItems("Items to delete."),
+      title: z.string().min(1).optional().describe("New checklist title."),
+    },
+    annotations: writeHints({ destructive: true }),
+    run: async (client, input) =>
+      formatTripMutationResult(await client.updateChecklist(input)),
+  }),
+  defineTool({
     name: "wanderlog_annotate_place",
     title: "Annotate Wanderlog place",
     description:
@@ -129,7 +160,7 @@ export const itineraryTools = [
     name: "wanderlog_edit_note",
     title: "Edit Wanderlog note",
     description:
-      "Replace text in one existing Wanderlog note. oldText must match exactly one note; use wanderlog_remove_item to delete a note instead.",
+      "Replace text in one existing Wanderlog note. oldText is matched against the note's plain text, without Markdown, and must match exactly one note; newText is inserted as plain text. Use wanderlog_remove_item to delete a note instead.",
     input: {
       tripId: tripKey,
       oldText: z.string().min(1).describe("Existing note text to replace."),

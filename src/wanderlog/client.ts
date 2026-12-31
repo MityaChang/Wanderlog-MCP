@@ -1,21 +1,27 @@
 import type {
   AddChecklistInput,
   AddExpenseInput,
+  AddFlightInput,
   AddHotelInput,
+  AddJournalStopInput,
   AddNoteInput,
   AddPlaceInput,
+  AddRentalCarInput,
   AddSectionInput,
+  AddTransitInput,
   AnnotatePlaceInput,
   CreatedTrip,
   DayRoute,
   CreateTripInput,
   DeleteSectionInput,
   EditExpenseInput,
+  EditJournalStopInput,
   ExpenseReport,
   EditNoteInput,
   GuideSearchResult,
   HotelOffer,
   HotelSearchResult,
+  JournalReport,
   ListExpensesInput,
   MovePlaceInput,
   PlaceDetails,
@@ -28,6 +34,7 @@ import type {
   RenameDayInput,
   RemoveExpenseInput,
   RemoveItemInput,
+  RemoveJournalStopInput,
   ReorderSectionInput,
   SetBudgetInput,
   SortDayInput,
@@ -39,6 +46,7 @@ import type {
   TripItem,
   TripMutationResult,
   TripSummary,
+  UpdateChecklistInput,
   UpdateSectionInput,
   UpdateTripDatesInput,
   WanderlogCreateTripResponse,
@@ -50,7 +58,20 @@ import type {
 } from "./types.js";
 import type { ServerConfig } from "../config.js";
 import type { Json0Op } from "../ot/apply.js";
+import { findChecklist, planChecklistUpdate } from "./checklist.js";
 import { findDaySections, listDaySections } from "./itinerary.js";
+import {
+  buildDateTime,
+  chronologicalIndex,
+  createJournalStop,
+  findJournalStop,
+  formatUtcOffset,
+  getDateTimeOffset,
+  getJournalStops,
+  JOURNAL_STOPS_PATH,
+  mapJournal,
+} from "./journal.js";
+import { deltaToMarkdown, markdownToDelta } from "./rich-text.js";
 import { TripMutationCache } from "./trip-cache.js";
 import { type PlaceRefMatch, resolvePlaceRef } from "./resolvers/place-ref.js";
 import {
@@ -58,12 +79,16 @@ import {
   isRecord,
   normalizeSearchText,
 } from "./snapshot.js";
+import {
+  appendToSystemSection,
+  mapReservationBlock,
+  SYSTEM_SECTION_TYPES,
+  type SystemSectionType,
+} from "./system-sections.js";
 
 export const LIST_TRIPS_PATH = "/api/tripPlans/home";
 
 const REQUEST_TIMEOUT_MS = 30_000;
-
-const SYSTEM_SECTION_TYPES = new Set(["hotels", "flights", "transit"]);
 
 export function getTripPath(tripId: string): string {
   return `/api/tripPlans/${encodeURIComponent(tripId)}?clientSchemaVersion=2&registerView=true`;
@@ -445,33 +470,142 @@ export class WanderlogClient {
       input.hotel,
       input.placeId,
     );
-    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
-      const match = findBlockTarget(snapshot, {});
-      const blocks = getSectionBlocks(match.section);
-
-      const ops: Json0Op[] = [
-        {
-          p: ["itinerary", "sections", match.index, "blocks", blocks.length],
-          li: {
-            ...createPlaceBlock(place, author),
-            hotel: {
-              checkIn: input.checkIn,
-              checkOut: input.checkOut,
-              travelerNames: [],
-              confirmationNumber: null,
-            },
-          },
+    return this.addToSystemSection(
+      input.tripId,
+      "hotels",
+      {
+        ...createPlaceBlock(place, author),
+        hotel: {
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          travelerNames: [],
+          confirmationNumber: null,
         },
-      ];
+      },
+      describePlace(place.data),
+    );
+  }
 
-      return {
-        ops,
-        result: {
-          tripId: input.tripId,
-          message: `Added ${describePlace(place.data)} to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
+  async addFlight(input: AddFlightInput): Promise<TripMutationResult> {
+    const airline = input.airline.toUpperCase();
+    const legs = await this.lookUpFlightLegs(
+      airline,
+      input.flightNumber,
+      input.date,
+    );
+    const flight = `${airline} ${input.flightNumber}`;
+    const label = (leg: FlightLeg) =>
+      `${leg.depart.airport.iata} → ${leg.arrive.airport.iata}`;
+    const wanted = input.departAirport?.toUpperCase();
+    const matches = wanted
+      ? legs.filter((leg) => leg.depart.airport.iata === wanted)
+      : legs;
+
+    if (legs.length === 0) {
+      throw new Error(
+        `No ${flight} flight found on ${input.date}. Check the airline code, flight number and departure date.`,
+      );
+    }
+    if (matches.length !== 1) {
+      throw new Error(
+        `${flight} on ${input.date} has legs ${legs.map(label).join(", ")}. Pass departAirport to pick one.`,
+      );
+    }
+
+    const [leg] = matches as [FlightLeg];
+    const author = await this.getAuthor();
+    const name = input.airlineName ?? airline;
+    return this.addToSystemSection(
+      input.tripId,
+      "flights",
+      {
+        ...createBlock("flight", author),
+        flightInfo: {
+          airline: { iata: airline, icao: null, name, localizedName: name },
+          number: input.flightNumber,
         },
-      };
-    });
+        depart: leg.depart,
+        arrive: leg.arrive,
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+        travelerNames: [],
+        confirmationNumber: "",
+      },
+      `${flight} (${label(leg)}, ${leg.depart.date} ${leg.depart.time})`,
+    );
+  }
+
+  async addTransit(input: AddTransitInput): Promise<TripMutationResult> {
+    const author = await this.getAuthor();
+    const { data: from } = await this.resolvePlaceData(
+      input.tripId,
+      input.from,
+      undefined,
+    );
+    const { data: to } = await this.resolvePlaceData(
+      input.tripId,
+      input.to,
+      undefined,
+    );
+    return this.addToSystemSection(
+      input.tripId,
+      "transit",
+      {
+        ...createBlock(input.mode, author),
+        carrier: input.carrier ?? null,
+        depart: {
+          place: from,
+          time: input.departTime ?? null,
+          date: input.date,
+        },
+        arrive: {
+          place: to,
+          time: input.arriveTime ?? null,
+          date: input.arriveDate ?? input.date,
+        },
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+      },
+      `the ${input.mode} from ${String(from.name)} to ${String(to.name)} on ${input.date}`,
+    );
+  }
+
+  async addRentalCar(input: AddRentalCarInput): Promise<TripMutationResult> {
+    if (input.dropOffDate < input.pickUpDate) {
+      throw new Error(
+        `dropOffDate (${input.dropOffDate}) must not be before pickUpDate (${input.pickUpDate}).`,
+      );
+    }
+
+    const author = await this.getAuthor();
+    const { data: pickUp } = await this.resolvePlaceData(
+      input.tripId,
+      input.pickUp,
+      undefined,
+    );
+    const dropOff = input.dropOff
+      ? (await this.resolvePlaceData(input.tripId, input.dropOff, undefined))
+          .data
+      : pickUp;
+    return this.addToSystemSection(
+      input.tripId,
+      "rentalCars",
+      {
+        ...createBlock("rentalCar", author),
+        pickUp: {
+          place: pickUp,
+          airportOrGeo: null,
+          time: input.pickUpTime ?? null,
+          date: input.pickUpDate,
+        },
+        dropOff: {
+          place: dropOff,
+          airportOrGeo: null,
+          time: input.dropOffTime ?? null,
+          date: input.dropOffDate,
+        },
+        text: { ops: [{ insert: `${input.note ?? ""}\n` }] },
+      },
+      `the rental car from ${String(pickUp.name)} (${input.pickUpDate} to ${input.dropOffDate})`,
+    );
   }
 
   async addExpense(input: AddExpenseInput): Promise<TripMutationResult> {
@@ -536,6 +670,45 @@ export class WanderlogClient {
         result: {
           tripId: input.tripId,
           message: `Added checklist to ${match.label} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async updateChecklist(
+    input: UpdateChecklistInput,
+  ): Promise<TripMutationResult> {
+    const { check, uncheck, add, remove, title } = input;
+    if (
+      [check, uncheck, add, remove].every((list) => !list?.length) &&
+      title === undefined
+    ) {
+      throw new Error(
+        "Nothing to change. Pass check, uncheck, add, remove or title.",
+      );
+    }
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const sections = getItinerarySections(snapshot);
+      const match = findChecklist(sections, input.checklist, sectionLabel);
+      const plan = planChecklistUpdate(
+        [
+          "itinerary",
+          "sections",
+          match.sectionIndex,
+          "blocks",
+          match.blockIndex,
+        ],
+        match.block,
+        input,
+        createMutationId,
+      );
+      const changes = plan.summary ? `: ${plan.summary}` : "";
+      return {
+        ops: plan.ops,
+        result: {
+          tripId: input.tripId,
+          message: `Updated checklist "${plan.title}" in ${getSnapshotTitle(snapshot)}${changes}.`,
         },
       };
     });
@@ -1100,11 +1273,175 @@ export class WanderlogClient {
     });
   }
 
+  async listJournal(tripId: string): Promise<JournalReport> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    return mapJournal(isRecord(raw) ? raw.tripPlan : null);
+  }
+
+  async addJournalStop(
+    input: AddJournalStopInput,
+  ): Promise<TripMutationResult> {
+    const { data: place } = await this.resolvePlaceData(
+      input.tripId,
+      input.place,
+      input.placeId,
+    );
+    const offset = await this.getTripUtcOffset(input.tripId, place.place_id);
+    const time = input.time ?? "10:00";
+    const dateTime = buildDateTime(input.date, time, offset ?? "+00:00");
+    const title = input.title ?? String(place.name);
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const stops = getJournalStops(snapshot);
+      const stop = createJournalStop({
+        id: createMutationId(),
+        title,
+        dateTime,
+        place,
+        text: input.text ?? "",
+      });
+      const utcNote = offset
+        ? ""
+        : " The trip has no timezone data, so the time is stored as UTC.";
+      return {
+        ops: [
+          {
+            p: [...JOURNAL_STOPS_PATH, chronologicalIndex(stops, dateTime)],
+            li: stop,
+          },
+        ],
+        result: {
+          tripId: input.tripId,
+          message: `Added journal stop "${title}" on ${input.date} at ${time} to ${getSnapshotTitle(snapshot)}.${utcNote}`,
+        },
+      };
+    });
+  }
+
+  async editJournalStop(
+    input: EditJournalStopInput,
+  ): Promise<TripMutationResult> {
+    const { title, date, time, text } = input;
+    if ([title, date, time, text].every((value) => value === undefined)) {
+      throw new Error(
+        "Nothing to change. Pass at least one of title, date, time or text.",
+      );
+    }
+
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const stops = getJournalStops(snapshot);
+      const { index, stop } = findJournalStop(
+        stops,
+        input.stop,
+        input.stopDate,
+      );
+      const current = typeof stop.dateTime === "string" ? stop.dateTime : "";
+      const dateTime = buildDateTime(
+        date ?? current.slice(0, 10),
+        time ?? current.slice(11, 16),
+        getDateTimeOffset(current) ?? "+00:00",
+      );
+      const updated = {
+        ...stop,
+        dateTime,
+        ...(title === undefined ? {} : { title }),
+        ...(text === undefined ? {} : { text: { ops: [{ insert: text }] } }),
+      };
+      const target =
+        date === undefined && time === undefined
+          ? index
+          : chronologicalIndex(
+              stops.filter((_, other) => other !== index),
+              dateTime,
+            );
+
+      return {
+        ops: [
+          { p: [...JOURNAL_STOPS_PATH, index], ld: stop },
+          { p: [...JOURNAL_STOPS_PATH, target], li: updated },
+        ],
+        result: {
+          tripId: input.tripId,
+          message: `Updated journal stop "${String(updated.title)}" in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  async removeJournalStop(
+    input: RemoveJournalStopInput,
+  ): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(input.tripId, (snapshot) => {
+      const { index, stop } = findJournalStop(
+        getJournalStops(snapshot),
+        input.stop,
+        input.stopDate,
+      );
+      return {
+        ops: [{ p: [...JOURNAL_STOPS_PATH, index], ld: stop }],
+        result: {
+          tripId: input.tripId,
+          message: `Removed journal stop "${String(stop.title)}" from ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  private addToSystemSection(
+    tripId: string,
+    type: SystemSectionType,
+    block: Record<string, unknown>,
+    description: string,
+  ): Promise<TripMutationResult> {
+    return this.tripMutationCache.edit(tripId, (snapshot) => {
+      const { op, heading } = appendToSystemSection(
+        getItinerarySections(snapshot),
+        type,
+        block,
+        createMutationId(),
+      );
+      return {
+        ops: [op],
+        result: {
+          tripId,
+          message: `Added ${description} to ${heading} in ${getSnapshotTitle(snapshot)}.`,
+        },
+      };
+    });
+  }
+
+  private async lookUpFlightLegs(
+    airline: string,
+    flightNumber: number,
+    date: string,
+  ): Promise<FlightLeg[]> {
+    const query = new URLSearchParams({
+      airlineIata: airline,
+      flightNumber: String(flightNumber),
+      departDate: date,
+    });
+    const raw = await this.request(
+      "GET",
+      `/api/flights/flightStops?${query.toString()}`,
+    );
+    const legs = isRecord(raw) && Array.isArray(raw.data) ? raw.data : [];
+    return legs.filter(isFlightLeg);
+  }
+
   private async resolvePlace(
     tripId: string,
     query: string,
     placeId: string | undefined,
   ): Promise<ResolvedPlace> {
+    const { id, data } = await this.resolvePlaceData(tripId, query, placeId);
+    return { data, imageKeys: await this.fetchImageKeys(id, data) };
+  }
+
+  private async resolvePlaceData(
+    tripId: string,
+    query: string,
+    placeId: string | undefined,
+  ): Promise<{ id: string; data: Record<string, unknown> }> {
     let id = placeId;
     if (!id) {
       const location = await this.getTripLocation(tripId);
@@ -1116,8 +1453,28 @@ export class WanderlogClient {
         `No Wanderlog place found for "${query}". Use wanderlog_search_places to find it and pass its placeId.`,
       );
     }
-    const data = await this.fetchPlaceData(id);
-    return { data, imageKeys: await this.fetchImageKeys(id, data) };
+    return { id, data: await this.fetchPlaceData(id) };
+  }
+
+  // Wanderlog keeps a UTC offset (minutes) for each place in the trip.
+  private async getTripUtcOffset(
+    tripId: string,
+    placeId: unknown,
+  ): Promise<string | null> {
+    const raw = await this.request("GET", getTripPath(tripId));
+    const metadata =
+      isRecord(raw) &&
+      isRecord(raw.resources) &&
+      Array.isArray(raw.resources.placeMetadata)
+        ? raw.resources.placeMetadata.filter(
+            (entry): entry is Record<string, unknown> =>
+              isRecord(entry) && typeof entry.utcOffset === "number",
+          )
+        : [];
+    const entry =
+      metadata.find((candidate) => candidate.placeId === placeId) ??
+      metadata[0];
+    return entry ? formatUtcOffset(entry.utcOffset as number) : null;
   }
 
   private async getTripLocation(
@@ -1421,7 +1778,7 @@ function getHeading(section: Record<string, unknown>): string {
 }
 
 function mapSectionItems(section: Record<string, unknown>): TripItem[] {
-  const sectionText = extractDeltaText(section.text).trim();
+  const sectionText = deltaToMarkdown(section.text).trim();
   const textItems = sectionText ? [createTripItem("note", sectionText)] : [];
   return [...textItems, ...getSectionBlocks(section).map(mapBlock)];
 }
@@ -1442,7 +1799,8 @@ function mapBlock(block: unknown): TripItem {
   const text = extractDeltaText(block.text).trim() || null;
 
   if (type === "note") {
-    return createTripItem("note", text ?? "(empty note)");
+    const note = deltaToMarkdown(block.text).trim();
+    return createTripItem("note", note || "(empty note)");
   }
   if (type === "checklist") {
     const items = Array.isArray(block.items) ? block.items : [];
@@ -1475,7 +1833,7 @@ function mapBlock(block: unknown): TripItem {
       endTime: typeof block.endTime === "string" ? block.endTime : null,
     };
   }
-  return createTripItem(type, type, text);
+  return mapReservationBlock(block, text) ?? createTripItem(type, type, text);
 }
 
 function getTripIdentifier(trip: RawWanderlogTrip): string | null {
@@ -1601,6 +1959,23 @@ function formatGeoLabel(geo: RawWanderlogGeo & { name: string }): string {
 }
 
 type BlockAuthor = { type: "user"; userId: number };
+
+type FlightStop = {
+  date: string;
+  time: string | null;
+  airport: { iata: string } & Record<string, unknown>;
+} & Record<string, unknown>;
+
+type FlightLeg = { depart: FlightStop; arrive: FlightStop };
+
+function isFlightLeg(value: unknown): value is FlightLeg {
+  const isStop = (stop: unknown) =>
+    isRecord(stop) &&
+    typeof stop.date === "string" &&
+    isRecord(stop.airport) &&
+    typeof stop.airport.iata === "string";
+  return isRecord(value) && isStop(value.depart) && isStop(value.arrive);
+}
 
 function createBlock(
   type: string,
@@ -1763,7 +2138,7 @@ function createNoteBlock(
 ): Record<string, unknown> {
   return {
     ...createBlock("note", author),
-    text: { ops: [{ insert: text.endsWith("\n") ? text : `${text}\n` }] },
+    text: markdownToDelta(text),
   };
 }
 
